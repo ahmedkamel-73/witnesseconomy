@@ -48,15 +48,17 @@
       ring.style.strokeDashoffset = String(CIRC * (1 - left / DAY_MS));
     }
     if (claimedToday()) {
+      // the ring already shows the wait, so the button would only repeat it
       if (ringWrap) ringWrap.hidden = false;
+      btn.hidden = true;
       btn.disabled = true;
       btn.classList.remove('is-ready');
-      btn.textContent = hhmmss;
       if (stateEl) stateEl.textContent = I18N.t('reward.claimedToday');
     } else {
       // the ring is a wait clock: while the reward is available the button is
       // the only thing to show, so the two never contradict each other
       if (ringWrap) ringWrap.hidden = !busy;
+      btn.hidden = false;
       btn.disabled = busy;
       btn.classList.toggle('is-ready', !busy);
       btn.textContent = busy ? I18N.t('reward.waiting', { n: WAIT_S }) : I18N.t('reward.claim');
