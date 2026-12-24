@@ -1,8 +1,47 @@
-// Shared session creation: one place that decides what a login produces.
+// Sessions: D1 is the record, KV is only a read cache. The free KV write quota
+// once took every sign-in down, so nothing here may depend on a KV write
+// succeeding.
 export function sessionId(): string {
   const a = new Uint8Array(32);
   crypto.getRandomValues(a);
   return Array.from(a).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function ensureSessionTable(env: any) {
+  await env.DB.prepare(
+    'CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, data TEXT NOT NULL, expires_at DATETIME NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)'
+  ).run();
+}
+
+// D1 first: if this fails the caller must know the session does not exist.
+export async function persistSession(env: any, token: string, data: any, expiresAt: string) {
+  await ensureSessionTable(env);
+  await env.DB.prepare(
+    `INSERT INTO sessions (token, user_id, data, expires_at) VALUES (?,?,?,?)
+     ON CONFLICT(token) DO UPDATE SET data=excluded.data, expires_at=excluded.expires_at`
+  ).bind(token, Number(data.id) || 0, JSON.stringify(data), expiresAt).run();
+  try {
+    await env.SESSION_KV.put(token, JSON.stringify(data), { expirationTtl: 7 * 24 * 60 * 60 });
+  } catch (e) {
+    console.error('session kv cache write failed', e);
+  }
+}
+
+export async function readSession(env: any, token: string): Promise<any> {
+  try {
+    const cached = await env.SESSION_KV.get(token, { type: 'json' }) as any;
+    if (cached) return cached;
+  } catch (e) {
+    console.error('session kv read failed', e);
+  }
+  try {
+    const row = await env.DB.prepare('SELECT data, expires_at FROM sessions WHERE token=?').bind(token).first() as any;
+    if (!row) return null;
+    if (new Date(row.expires_at) < new Date()) return null;
+    return JSON.parse(row.data);
+  } catch (e) {
+    return null;
+  }
 }
 
 export async function createSession(env: any, user: any, ip: string): Promise<{ token: string; expiresAt: string }> {
@@ -19,26 +58,9 @@ export async function createSession(env: any, user: any, ip: string): Promise<{ 
     expires_at: expiresAt,
     ip,
   };
-  // KV is the fast path. When a KV write is refused (daily write quota, a
-  // namespace hiccup) nobody could sign in at all, so fall back to D1: a
-  // session must never be the thing that locks people out of their account.
-  let stored = false;
-  try {
-    await env.SESSION_KV.put(token, JSON.stringify(data), { expirationTtl: 7 * 24 * 60 * 60 });
-    stored = true;
-  } catch (e) {
-    console.error('session kv put failed', e);
-  }
-  if (!stored) {
-    try {
-      await env.DB.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, data TEXT NOT NULL, expires_at DATETIME NOT NULL)').run();
-      await env.DB.prepare('INSERT INTO sessions (token,user_id,data,expires_at) VALUES (?,?,?,?)')
-        .bind(token, user.id, JSON.stringify(data), expiresAt).run();
-      stored = true;
-    } catch (e) {
-      console.error('session d1 fallback failed', e);
-    }
-  }
-  if (!stored) throw new Error('Could not create a session');
+  await persistSession(env, token, data, expiresAt);
+  // Expired rows are dead weight; clearing them here keeps the table small
+  // without a scheduled job.
+  try { await env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')").run(); } catch {}
   return { token, expiresAt };
 }

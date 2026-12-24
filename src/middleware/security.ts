@@ -6,16 +6,9 @@ export async function verifySession(token:string,env:any){
   if(!token)return null;
   if(token.includes('?')||token.includes('&')||token.length<20)return null;
   try{
-    const d=await env.SESSION_KV.get(token,{type:'json'})as any;
-    if(!d){
-      // Sessions created while the KV write path was failing live in D1.
-      try{
-        const row=await env.DB.prepare('SELECT data, expires_at FROM sessions WHERE token=?').bind(token).first() as any;
-        if(!row)return null;
-        if(new Date(row.expires_at)<new Date())return null;
-        return JSON.parse(row.data);
-      }catch{return null;}
-    }
+    const { readSession } = await import('../utils/session');
+    const d=await readSession(env, token) as any;
+    if(!d)return null;
     if(d.expires_at&&new Date(d.expires_at)<new Date()){await env.SESSION_KV.delete(token);return null;}
     // A suspended account loses its sessions too. If the column or the read is
     // unavailable the session still works, so a schema lag cannot lock everyone out.

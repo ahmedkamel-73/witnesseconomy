@@ -88,7 +88,8 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
     ]);
     session.totp_verified = true;
     session.totp_enabled = 1;
-    await env.SESSION_KV.put(token, JSON.stringify(session), { expirationTtl: 604800 });
+    const { persistSession } = await import('../utils/session');
+    await persistSession(env, token, session, String(session.expires_at || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()));
     await auditAdmin(env, session, ip, 'admin_2fa_enabled', { user: session.username }, 'warning');
     return json({ success: true, message: '2FA verified' });
   }
