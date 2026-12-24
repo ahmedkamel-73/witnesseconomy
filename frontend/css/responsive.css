@@ -144,6 +144,13 @@ label {
     background: #0b0b0b !important;
   }
 
+  /* sticky creates a stacking context, so the drawer's z-index only counted
+     inside the header while the body-level scrim (z-index 999) covered every
+     menu link: taps hit the scrim and just closed the drawer. */
+  .js-ui .header {
+    z-index: 1000 !important;
+  }
+
   .header-inner {
     display: flex;
     align-items: center;
