@@ -1,0 +1,1 @@
+document.getElementById('settings-save')?.addEventListener('click',()=>{ const lang=document.getElementById('settings-lang').value; localStorage.setItem('lang',lang); document.getElementById('settings-msg').textContent='تم الحفظ - اللغة: '+lang; });
