@@ -366,6 +366,38 @@
       </tr>`);
       table($('att-tbl'), ['العملية', 'الشاهد', 'الحكم', 'النتيجة', 'الأجر', 'الوقت'], rows);
     }
+    const k = await WE.api('/api/admin/kyc-attestations');
+    if (k.ok) {
+      const rows = (k.data.attestations || []).map((x) => `<tr>
+        <td>${esc(x.subject || x.user_id)}</td>
+        <td>${esc(x.witness || '')}</td>
+        <td><span class="pill${x.verdict === 'valid' ? ' ok' : ' bad'}">${esc(x.verdict)}</span></td>
+        <td>${x.agrees === 1 ? 'مع الأغلبية' : x.agrees === 0 ? 'خالف الأغلبية' : '—'}</td>
+        <td class="num">${fmt(x.reward)}</td>
+        <td class="mono small">${esc((x.created_at || '').slice(0, 19))}</td>
+      </tr>`);
+      table($('katt-tbl'), ['المستخدم', 'الشاهد', 'الحكم', 'النتيجة', 'الأجر', 'الوقت'], rows);
+    }
+    const aa = await WE.api('/api/admin/auto-actions');
+    if (aa.ok) {
+      const rows = (aa.data.actions || []).map((a) => `<tr>
+        <td>${esc(a.username || a.user_id || '')}</td>
+        <td>${esc(a.kind)}</td>
+        <td>${esc(a.reason || '')}</td>
+        <td>${Number(a.active) ? '<span class="pill bad">فعّال</span>' : '<span class="pill ok">ملغي</span>'}</td>
+        <td class="mono small">${esc((a.created_at || '').slice(0, 19))}</td>
+        <td>${Number(a.active) ? `<button class="btn btn-sm btn-outline" data-aa="${Number(a.id)}">إلغاء</button>` : ''}</td>
+      </tr>`);
+      table($('auto-tbl'), ['المستخدم', 'النوع', 'السبب', 'الحالة', 'الوقت', ''], rows);
+      $('auto-tbl').querySelectorAll('[data-aa]').forEach((b) => {
+        b.onclick = async () => {
+          const reason = prompt('سبب إلغاء الإجراء الأوتوماتيك؟') || 'admin release';
+          const r = await WE.api('/api/admin/auto-actions/release', { method: 'POST', body: { id: Number(b.dataset.aa), reason } });
+          msg('auto-msg', r.ok ? 'تم الإلغاء' : (r.data.error || 'فشل'), r.ok);
+          loadWitness();
+        };
+      });
+    }
     const p = await WE.api('/api/admin/witness-penalties');
     if (p.ok) {
       const rows = (p.data.penalties || []).map((x) => `<tr>

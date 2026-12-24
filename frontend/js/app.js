@@ -6,6 +6,18 @@ const WE = (() => {
   const API = localStorage.getItem('API_URL') || '';
   const KEY = 'session';
 
+  // Stable per-browser id used for the three-accounts-per-device rule.
+  const deviceId = () => {
+    try {
+      let d = localStorage.getItem('device_id');
+      if (!d) {
+        d = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+        localStorage.setItem('device_id', d);
+      }
+      return d;
+    } catch { return ''; }
+  };
+
   const getToken = () => localStorage.getItem(KEY) || '';
   const setToken = (t) => (t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY));
 
@@ -84,5 +96,5 @@ const WE = (() => {
     document.querySelectorAll('[data-logout]').forEach((b) => (b.onclick = logout));
   });
 
-  return { API, getToken, setToken, esc, money, api, me, paintBalance, requireLogin, logout, say };
+  return { API, getToken, setToken, esc, money, api, me, paintBalance, requireLogin, logout, say, deviceId };
 })();

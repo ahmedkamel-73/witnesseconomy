@@ -2,6 +2,7 @@ import { verifySession, isSuperAdmin } from '../middleware/security';
 import { generateTOTPSecret, getOTPAuthURL, verifyTOTP } from '../utils/totp';
 import { postTx, auditLedger, supply, round6, ensureSystemAccounts, SUPPLY_CAP } from '../utils/ledger';
 import { listErrors } from '../utils/errors';
+import { encryptString, blindIndex, isEncrypted } from '../utils/secrets';
 
 const MSC_MAX_WALLET = 300000;
 const POOL_ACCOUNTS = ['dev_pool', 'rewards_pool', 'witnesses_pool', 'reserve_pool', 'stake_pool', 'escrow'];
@@ -596,6 +597,55 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
     await auditAdmin(env, session, ip, 'ADMIN_WITNESS_GRANT', { target, username: u.username, amount: amt, reason: String(reason).slice(0, 200), txId }, 'critical');
     const pool = await env.DB.prepare("SELECT balance FROM system_accounts WHERE code='witnesses_pool'").first() as any;
     return json({ success: true, userId: target, granted: amt, witnesses_pool: round6(num(pool?.balance)), txId });
+  }
+
+  // One-time, idempotent: encrypt every plaintext phone and fill its blind index.
+  if (path.endsWith('/kyc/encrypt-phones') && request.method === 'POST') {
+    const rows = ((await env.DB.prepare('SELECT id, user_id, phone, phone_hmac FROM kyc_level1').all()) as any).results || [];
+    let encrypted = 0, skipped = 0, failed = 0;
+    for (const r of rows) {
+      if (isEncrypted(r.phone) && r.phone_hmac) { skipped++; continue; }
+      try {
+        const plain = String(r.phone || '');
+        const enc = isEncrypted(plain) ? plain : await encryptString(plain, env);
+        const hmac = r.phone_hmac || (await blindIndex(plain, env));
+        await env.DB.prepare('UPDATE kyc_level1 SET phone=?, phone_hmac=? WHERE id=?').bind(enc, hmac, r.id).run();
+        encrypted++;
+      } catch (e) {
+        console.error('encrypt phone', r.id, e);
+        failed++;
+      }
+    }
+    await auditAdmin(env, session, ip, 'ADMIN_ENCRYPT_PHONES', { total: rows.length, encrypted, skipped, failed }, 'critical');
+    return json({ success: true, total: rows.length, encrypted, skipped, failed });
+  }
+
+  if (path.endsWith('/kyc-attestations') && request.method === 'GET') {
+    const rows = await env.DB.prepare(
+      `SELECT a.id, a.user_id, a.verdict, a.agrees, a.reward, a.created_at, u.username AS witness, s.username AS subject
+         FROM kyc_attestations a LEFT JOIN users u ON u.id=a.witness_id LEFT JOIN users s ON s.id=a.user_id
+        ORDER BY a.id DESC LIMIT 100`
+    ).all();
+    return json({ attestations: rows.results || [] });
+  }
+
+  if (path.endsWith('/auto-actions') && request.method === 'GET') {
+    const rows = await env.DB.prepare(
+      'SELECT a.*, u.username FROM auto_actions a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 100'
+    ).all();
+    return json({ actions: rows.results || [] });
+  }
+
+  if (path.endsWith('/auto-actions/release') && request.method === 'POST') {
+    const { id, reason } = await request.json() as any;
+    const row = await env.DB.prepare('SELECT * FROM auto_actions WHERE id=?').bind(Number(id)).first() as any;
+    if (!row) return json({ error: 'Action not found' }, 404);
+    await env.DB.prepare('UPDATE auto_actions SET active=0, released_at=CURRENT_TIMESTAMP, released_by=? WHERE id=?').bind(session.id, Number(id)).run();
+    if (row.kind === 'ip_reward_hold' && row.user_id) {
+      await env.DB.prepare('UPDATE users SET signup_reward_held=0 WHERE id=?').bind(row.user_id).run();
+    }
+    await auditAdmin(env, session, ip, 'ADMIN_RELEASE_AUTO_ACTION', { actionId: Number(id), kind: row.kind, userId: row.user_id, reason: reason || null }, 'warning');
+    return json({ success: true });
   }
 
   // ---------- witness operations ----------

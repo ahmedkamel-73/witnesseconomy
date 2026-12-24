@@ -21,7 +21,7 @@ async function doRegister() {
   if (!username || username.length < 3) return WE.say('reg-msg', I18N.t('js.auth.usernameShort'));
   if (!password || password.length < 8) return WE.say('reg-msg', I18N.t('js.auth.passwordShort'));
   if (btn) btn.disabled = true;
-  const r = await WE.api('/api/auth/register', { method: 'POST', body: { username, email, password }, auth: false });
+  const r = await WE.api('/api/auth/register', { method: 'POST', body: { username, email, password, deviceId: WE.deviceId() }, auth: false });
   if (btn) btn.disabled = false;
   if (!r.ok || !r.data.success) return WE.say('reg-msg', r.data.error || I18N.t('js.auth.registerFailed'));
   localStorage.setItem('pendingUserId', String(r.data.userId));

@@ -170,7 +170,7 @@ await block('kyc', async () => {
   const bad = await call('POST', '/api/kyc/level1/verify', { token: users[2].token, body: { code: '000000' } });
   rec('kyc', 'wrong phone code rejected', 'POST /api/kyc/level1/verify', bad.status, bad.status === 400, bad.json?.error);
   const ok = await call('POST', '/api/kyc/level1/verify', { token: users[2].token, body: { code } });
-  rec('kyc', 'phone verified, 10 MSC signup reward', 'POST /api/kyc/level1/verify', ok.status, ok.status === 200 && ok.json?.reward === 10, `reward=${ok.json?.reward} balance=${ok.json?.balance}`);
+  rec('kyc', 'phone verified, no lump-sum reward (paid in installments)', 'POST /api/kyc/level1/verify', ok.status, ok.status === 200 && ok.json?.reward === 0, `reward=${ok.json?.reward} balance=${ok.json?.balance}`);
   // second account cannot reuse the same phone
   await call('POST', '/api/kyc/level1/start', { token: users[3].token, body: { phone: '+201000000002' } });
   const dup = await call('POST', '/api/kyc/level1/start', { token: users[3].token, body: { phone: '+201000000002' } });

@@ -37,6 +37,14 @@ export async function handleAuth(request: Request, env: any): Promise<Response> 
       }
       const su = sanitizeUsername(username);
       if (!su) return json({ error: 'Username must contain letters or numbers' }, 400);
+      // One device fingerprint gets three accounts; a fourth is refused.
+      const deviceId = String(body.deviceId || '').trim().slice(0, 80) || null;
+      if (deviceId) {
+        try {
+          const seen = await env.DB.prepare('SELECT COUNT(DISTINCT user_id) AS c FROM device_accounts WHERE device_id=?').bind(deviceId).first() as any;
+          if (Number(seen?.c || 0) >= 3) return json({ error: 'This device already has the maximum of three accounts', code: 'DEVICE_LIMIT' }, 403);
+        } catch (e) { console.error('device check', e); }
+      }
       const existing = await env.DB.prepare('SELECT id FROM users WHERE username=? OR email=?').bind(su, email).first();
       if (existing) return json({ error: 'Username or email exists' }, 409);
 
@@ -53,6 +61,25 @@ export async function handleAuth(request: Request, env: any): Promise<Response> 
         'INSERT INTO users (username,email,password_hash,salt,role,is_superadmin,balance,kyc_level) VALUES (?,?,?,?,?,?,0,0)'
       ).bind(su, email, hash, salt, role, isSuper).run();
       const userId = result.meta.last_row_id;
+      if (deviceId) {
+        try {
+          await env.DB.batch([
+            env.DB.prepare('INSERT OR IGNORE INTO device_accounts (device_id, user_id) VALUES (?,?)').bind(deviceId, userId),
+            env.DB.prepare('UPDATE users SET device_id=? WHERE id=?').bind(deviceId, userId),
+          ]);
+        } catch (e) { console.error('device record', e); }
+      }
+      // An IP is a signal, not a ban: more than three signups from one address in a
+      // day only holds the signup reward, and the panel can release it.
+      try {
+        const seenIp = await env.DB.prepare("SELECT COUNT(DISTINCT user_id) AS c FROM audit_logs WHERE action='register' AND ip=? AND created_at > datetime('now','-1 day')").bind(ip).first() as any;
+        if (Number(seenIp?.c || 0) >= 3) {
+          await env.DB.batch([
+            env.DB.prepare('UPDATE users SET signup_reward_held=1 WHERE id=?').bind(userId),
+            env.DB.prepare('INSERT INTO auto_actions (user_id, kind, reason) VALUES (?,?,?)').bind(userId, 'ip_reward_hold', `more than three registrations from ${ip} in 24h`),
+          ]);
+        }
+      } catch (e) { console.error('ip signal', e); }
 
       const otp = generateOTP();
       await env.EMAIL_OTP_KV.put(`otp:${userId}:${email}`, JSON.stringify({ otp, attempts: 0, createdAt: Date.now() }), { expirationTtl: 600 });

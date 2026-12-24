@@ -1,6 +1,7 @@
 import { encryptFile, ivToBase64, base64ToIv, decryptFile } from '../utils/encryption';
 import { verifySession, isSuperAdmin } from '../middleware/security';
 import { postTx, round6 } from '../utils/ledger';
+import { encryptString, decryptString, blindIndex, isEncrypted, maskSecret } from '../utils/secrets';
 
 const SIGNUP_REWARD = 10;
 const PHONE_RE = /^\+?[0-9]{8,15}$/;
@@ -30,7 +31,9 @@ export async function handleKYC(request: Request, env: any): Promise<Response> {
       const verifiedEmail = await env.DB.prepare('SELECT verified FROM email_verifications WHERE user_id=? AND verified=1 LIMIT 1').bind(session.id).first();
       if (!verifiedEmail) return json({ error: 'Verify your email first' }, 400);
 
-      const used = await env.DB.prepare('SELECT user_id FROM kyc_level1 WHERE phone=? AND user_id<>?').bind(p, session.id).first();
+      // The phone is stored encrypted, so uniqueness is enforced on a blind index.
+      const hmac = await blindIndex(p, env);
+      const used = await env.DB.prepare('SELECT user_id FROM kyc_level1 WHERE phone_hmac=? AND user_id<>?').bind(hmac, session.id).first();
       if (used) return json({ error: 'This phone number is already used by another account' }, 409);
 
       const code = otp();
@@ -73,26 +76,15 @@ export async function handleKYC(request: Request, env: any): Promise<Response> {
       const existing = await env.DB.prepare('SELECT * FROM kyc_level1 WHERE user_id=?').bind(session.id).first() as any;
       if (existing?.verified && existing?.reward_claimed) return json({ success: true, level: 1, alreadyVerified: true });
 
+      const encPhone = await encryptString(stored.phone, env);
+      const phoneHmac = await blindIndex(stored.phone, env);
       await env.DB.prepare(
-        'INSERT INTO kyc_level1 (user_id, phone, verified, reward_claimed, verified_at) VALUES (?,?,1,0,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET phone=excluded.phone, verified=1, verified_at=CURRENT_TIMESTAMP'
-      ).bind(session.id, stored.phone).run();
+        'INSERT INTO kyc_level1 (user_id, phone, phone_hmac, verified, reward_claimed, verified_at) VALUES (?,?,?,1,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET phone=excluded.phone, phone_hmac=excluded.phone_hmac, verified=1, verified_at=CURRENT_TIMESTAMP'
+      ).bind(session.id, encPhone, phoneHmac).run();
       await env.DB.prepare('UPDATE users SET kyc_level = MAX(kyc_level, 1) WHERE id=?').bind(session.id).run();
 
-      let reward = 0;
-      const claimed = await env.DB.prepare('UPDATE kyc_level1 SET reward_claimed=1 WHERE user_id=? AND reward_claimed=0').bind(session.id).run();
-      if (claimed.meta.changes) {
-        reward = SIGNUP_REWARD;
-        // Paid from the rewards pool: the supply is fixed and never minted again.
-        try {
-          await postTx(env, {
-            kind: 'signup_reward', actorId: session.id, refType: 'kyc_level1', note: 'signup reward, paid once the phone is verified',
-            entries: [{ account: 'rewards_pool', delta: -reward }, { userId: session.id, delta: reward }],
-          });
-        } catch {
-          reward = 0;
-          await env.DB.prepare('UPDATE kyc_level1 SET reward_claimed=0 WHERE user_id=?').bind(session.id).run();
-        }
-      }
+      // The signup reward is no longer paid here: it comes in 2 MSC steps with real activity.
+      const reward = 0;
       await env.DB.prepare('INSERT INTO audit_logs (user_id,action,details) VALUES (?,?,?)')
         .bind(session.id, 'kyc_level1_verified', JSON.stringify({ reward })).run();
       const u = await env.DB.prepare('SELECT balance FROM users WHERE id=?').bind(session.id).first() as any;
@@ -124,6 +116,13 @@ export async function handleKYC(request: Request, env: any): Promise<Response> {
       const fn = `kyc/${session.id}/${Date.now()}_${safeName}`;
       await env.KYC_BUCKET.put(fn, encrypted, { customMetadata: { originalType: file.type, iv: ivToBase64(iv), userId: String(session.id) } });
 
+      const idNumber = String(fd.get('idNumber') || '').replace(/[^0-9]/g, '').slice(0, 20);
+      const fullName = String(fd.get('fullName') || '').trim().slice(0, 120);
+      if (idNumber) {
+        await env.DB.prepare(
+          'INSERT INTO kyc_level2 (user_id, id_number, full_name, status) VALUES (?,?,?,COALESCE((SELECT status FROM kyc_level2 WHERE user_id=?),\'pending\')) ON CONFLICT(user_id) DO UPDATE SET id_number=excluded.id_number, full_name=excluded.full_name, updated_at=CURRENT_TIMESTAMP'
+        ).bind(session.id, await encryptString(idNumber, env), fullName ? await encryptString(fullName, env) : null, session.id).run();
+      }
       const column = type === 'front' || type === 'document_front' ? 'document_front'
         : type === 'back' || type === 'document_back' ? 'document_back'
         : 'video_url';
@@ -155,7 +154,7 @@ export async function handleKYC(request: Request, env: any): Promise<Response> {
     const u = await env.DB.prepare('SELECT kyc_level FROM users WHERE id=?').bind(session.id).first() as any;
     return json({
       level: u?.kyc_level || 0,
-      level1: l1 ? { phone: l1.phone.replace(/.(?=.{4})/g, '*'), verified: !!l1.verified, verified_at: l1.verified_at } : null,
+      level1: l1 ? { phone: maskSecret(isEncrypted(l1.phone) ? await decryptString(l1.phone, env) : String(l1.phone)), verified: !!l1.verified, verified_at: l1.verified_at } : null,
       level2: l2 || null,
     });
   }

@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS users (
   failed_login_attempts INTEGER NOT NULL DEFAULT 0,
   locked_until DATETIME,
   is_active INTEGER NOT NULL DEFAULT 1,
+  signup_reward_paid REAL NOT NULL DEFAULT 0,
+  signup_reward_held INTEGER NOT NULL DEFAULT 0,
+  device_id TEXT,
   suspended_reason TEXT,
   suspended_at DATETIME
 );
@@ -211,7 +214,8 @@ CREATE TABLE IF NOT EXISTS daily_claims (
 CREATE TABLE IF NOT EXISTS kyc_level1 (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL UNIQUE,
-  phone TEXT NOT NULL UNIQUE,
+  phone TEXT NOT NULL,
+  phone_hmac TEXT,
   verified INTEGER NOT NULL DEFAULT 0,
   reward_claimed INTEGER NOT NULL DEFAULT 0,
   attempts INTEGER NOT NULL DEFAULT 0,
@@ -419,3 +423,39 @@ CREATE TABLE IF NOT EXISTS economy_params (
   value TEXT,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Phone numbers are stored encrypted; uniqueness and lookup use the blind index.
+-- (kyc_level1.phone_hmac is added by the 9.9.4 migration on an existing database.)
+
+-- Identity attestations: three witnesses judge a KYC submission.
+CREATE TABLE IF NOT EXISTS kyc_attestations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  witness_id INTEGER NOT NULL,
+  verdict TEXT NOT NULL CHECK(verdict IN ('valid','invalid')),
+  agrees INTEGER,
+  reward REAL NOT NULL DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, witness_id)
+);
+-- One row per account seen on a device fingerprint.
+CREATE TABLE IF NOT EXISTS device_accounts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_id TEXT NOT NULL,
+  user_id INTEGER NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(device_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_device_accounts ON device_accounts(device_id);
+-- Automatic anti-abuse actions, each one visible and reversible from the panel.
+CREATE TABLE IF NOT EXISTS auto_actions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER,
+  kind TEXT NOT NULL,
+  reason TEXT,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  released_at DATETIME,
+  released_by INTEGER
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_kyc_phone_hmac ON kyc_level1(phone_hmac) WHERE phone_hmac IS NOT NULL;

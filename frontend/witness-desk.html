@@ -46,6 +46,13 @@
   </div>
 
   <div class="card" style="margin-top:16px">
+    <h3>توثيقات بانتظار شهادة الشهود</h3>
+    <div class="filters"><button class="btn btn-outline" id="wd-kyc-refresh">تحديث</button></div>
+    <div id="wd-kyc"></div>
+    <div class="msg" id="wd-kyc-msg"></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
     <h3>عملياتي</h3>
     <div class="table-wrap"><table class="tbl" id="wd-mine"></table></div>
   </div>
@@ -67,6 +74,7 @@
       `موثّق: ${d.verified ? 'أيوه' : 'لأ'} · شاهد: ${d.is_witness ? 'أيوه' : 'لأ'}`,
       `شهادات النهارده: ${d.today} من ${d.daily_limit}`,
       `الخصومات: ${d.strikes}${d.frozen ? ` · الحجز مجمّد لحد ${esc(d.frozen_until || '')}` : ''}`,
+      `السمعة: ${d.reputation === null || d.reputation === undefined ? 'لسه مفيش شهادات' : d.reputation + '%'} (${d.attestations_correct || 0} صح من ${d.attestations_total || 0})`,
       d.eligible ? '<span style="color:var(--gold)">جاهز للشهادة</span>' : '<span style="color:#f87171">مش جاهز: محتاج توثيق + حجز 30 MSC على الأقل</span>',
     ].join('<br>');
   }
@@ -131,8 +139,42 @@
     say('wd-send-msg', r.ok ? `العملية ${r.data.transferId} محجوزة، مستنية 3 شهود (${fmt(r.data.amount)} MSC + ${r.data.gas} غاز)` : (r.data.error || 'فشل'), r.ok);
     loadMine(); loadQueue(); loadStatus();
   };
-  $('wd-refresh').onclick = () => { loadQueue(); loadStatus(); loadMine(); };
-  document.addEventListener('DOMContentLoaded', () => { if (!WE.getToken()) { location.href = '/login'; return; } loadStatus(); loadQueue(); loadMine(); });
+  async function loadKycQueue() {
+    const r = await WE.api('/api/witness/kyc-queue');
+    const el = $('wd-kyc');
+    if (!r.ok) { el.innerHTML = `<p class="hint">${esc(r.data.error || '')}</p>`; return; }
+    const rows = r.data.queue || [];
+    if (!rows.length) { el.innerHTML = '<p class="empty">مفيش توثيقات بانتظار الشهادة</p>'; return; }
+    el.innerHTML = rows.map((k) => `<div class="card inner">
+      <div class="row"><b>${esc(k.username)}</b><span class="pill">${Number(k.witnesses)}/3 شهود</span></div>
+      <div class="hint">محاولات: ${Number(k.attempt_count)} · آخر تحديث: ${esc((k.updated_at || '').slice(0, 19))}</div>
+      <div class="filters" style="margin-top:8px">
+        <button class="btn btn-sm btn-outline" data-doc="${Number(k.user_id)}" data-side="front">شوف البطاقة (وش)</button>
+        ${k.has_back ? `<button class="btn btn-sm btn-outline" data-doc="${Number(k.user_id)}" data-side="back">شوف الضهر</button>` : ''}
+        <button class="btn btn-sm" data-katt="${Number(k.user_id)}" data-v="valid">البطاقة صحيحة</button>
+        <button class="btn btn-sm btn-outline" data-katt="${Number(k.user_id)}" data-v="invalid">غير صحيحة</button>
+      </div>
+    </div>`).join('');
+    el.querySelectorAll('[data-doc]').forEach((b) => {
+      b.onclick = async () => {
+        const res = await fetch(`/api/witness/kyc-doc?userId=${b.dataset.doc}&side=${b.dataset.side}`, { headers: { Authorization: 'Bearer ' + WE.getToken() } });
+        if (!res.ok) { let m = 'تعذر فتح المستند'; try { m = (await res.json()).error || m; } catch {} return say('wd-kyc-msg', m); }
+        const url = URL.createObjectURL(await res.blob());
+        window.open(url, '_blank');
+      };
+    });
+    el.querySelectorAll('[data-katt]').forEach((b) => {
+      b.onclick = async () => {
+        const r2 = await WE.api('/api/witness/kyc-attest', { method: 'POST', body: { userId: Number(b.dataset.katt), verdict: b.dataset.v } });
+        say('wd-kyc-msg', r2.ok ? `تم (${r2.data.attestations}/3)${r2.data.decided ? ' — القرار: ' + (r2.data.decided.approved ? 'مقبول' : 'مرفوض') : ''}` : (r2.data.error || 'فشل'), r2.ok);
+        loadKycQueue(); loadStatus();
+      };
+    });
+  }
+
+  $('wd-kyc-refresh').onclick = loadKycQueue;
+  $('wd-refresh').onclick = () => { loadQueue(); loadStatus(); loadMine(); loadKycQueue(); };
+  document.addEventListener('DOMContentLoaded', () => { if (!WE.getToken()) { location.href = '/login'; return; } loadStatus(); loadQueue(); loadMine(); loadKycQueue(); });
 })();
 </script>
 </body>

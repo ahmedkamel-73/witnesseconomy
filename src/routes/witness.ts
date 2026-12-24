@@ -3,6 +3,7 @@
 // in escrow, which the supply audit already counts.
 import { verifySession, isSuperAdmin } from '../middleware/security';
 import { postTx, round6 } from '../utils/ledger';
+import { decryptString } from '../utils/secrets';
 
 const WITNESSES_NEEDED = 3;
 const WITNESS_REWARD = 0.01;
@@ -35,7 +36,22 @@ export async function ensureWitnessSchema(env: any) {
     "CREATE TABLE IF NOT EXISTS witness_holds (user_id INTEGER PRIMARY KEY, amount REAL NOT NULL DEFAULT 0, strikes INTEGER NOT NULL DEFAULT 0, frozen_until DATETIME, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)",
     "CREATE TABLE IF NOT EXISTS witness_penalties (id INTEGER PRIMARY KEY AUTOINCREMENT, witness_id INTEGER NOT NULL, transfer_id INTEGER, strike INTEGER NOT NULL, amount REAL NOT NULL, reason TEXT, tx_id TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)",
     "INSERT OR IGNORE INTO system_accounts (code, balance) VALUES ('witness_hold', 0)",
+    "CREATE TABLE IF NOT EXISTS kyc_attestations (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, witness_id INTEGER NOT NULL, verdict TEXT NOT NULL, agrees INTEGER, reward REAL NOT NULL DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(user_id, witness_id))",
+    "CREATE TABLE IF NOT EXISTS device_accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, device_id TEXT NOT NULL, user_id INTEGER NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(device_id, user_id))",
+    "CREATE INDEX IF NOT EXISTS idx_device_accounts ON device_accounts(device_id)",
+    "CREATE TABLE IF NOT EXISTS auto_actions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, kind TEXT NOT NULL, reason TEXT, active INTEGER NOT NULL DEFAULT 1, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, released_at DATETIME, released_by INTEGER)",
   ];
+  // additive columns the witness economy needs on users
+  for (const [col, ddl] of [
+    ['signup_reward_paid', 'ALTER TABLE users ADD COLUMN signup_reward_paid REAL NOT NULL DEFAULT 0'],
+    ['signup_reward_held', 'ALTER TABLE users ADD COLUMN signup_reward_held INTEGER NOT NULL DEFAULT 0'],
+    ['device_id', 'ALTER TABLE users ADD COLUMN device_id TEXT'],
+  ] as [string, string][]) {
+    try {
+      const has = (await env.DB.prepare("SELECT COUNT(*) AS c FROM pragma_table_info('users') WHERE name=?").bind(col).first()) as any;
+      if (!num(has?.c)) await env.DB.prepare(ddl).run();
+    } catch (e) { console.error('witness column', col, e); }
+  }
   for (const s of stmts) {
     try { await env.DB.prepare(s).run(); } catch (e) { console.error('witness schema', s.slice(0, 40), e); }
   }
@@ -49,6 +65,12 @@ async function witnessInfo(env: any, userId: number) {
     "SELECT (SELECT COUNT(*) FROM kyc_level1 WHERE user_id=? AND verified=1) AS v1, (SELECT kyc_level FROM users WHERE id=?) AS lvl"
   ).bind(userId, userId).first()) as any;
   const t = (await env.DB.prepare("SELECT COALESCE((SELECT attestations FROM witness_daily WHERE witness_id=? AND day=date('now','+2 hours')),0) AS n").bind(userId).first()) as any;
+  const rep = (await env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM attestations WHERE witness_id=? AND agrees IS NOT NULL)
+          + (SELECT COUNT(*) FROM kyc_attestations WHERE witness_id=? AND agrees IS NOT NULL) AS total,
+            (SELECT COUNT(*) FROM attestations WHERE witness_id=? AND agrees=1)
+          + (SELECT COUNT(*) FROM kyc_attestations WHERE witness_id=? AND agrees=1) AS good`
+  ).bind(userId, userId, userId, userId).first()) as any;
   const frozen = !!(h?.frozen_until && new Date(h.frozen_until) > new Date());
   const info = {
     is_witness: !!(w && w.is_active),
@@ -60,6 +82,9 @@ async function witnessInfo(env: any, userId: number) {
     today: num(t?.n),
     daily_limit: DAILY_LIMIT,
     min_hold: MIN_HOLD,
+    reputation: num(rep?.total) ? Math.round((num(rep.good) / num(rep.total)) * 100) : null,
+    attestations_total: num(rep?.total),
+    attestations_correct: num(rep?.good),
   };
   return { ...info, eligible: info.is_witness && info.verified && !info.frozen && info.hold >= MIN_HOLD && info.today < DAILY_LIMIT };
 }
@@ -158,6 +183,70 @@ async function decide(env: any, transfer: any) {
   await env.DB.prepare('INSERT INTO audit_logs (user_id,action,details,severity) VALUES (?,?,?,?)')
     .bind(transfer.from_id, 'TRANSFER_DECIDED', JSON.stringify({ transferId: transfer.id, ref: transfer.ref, status, valid, invalid, rewards, penalties }), 'warning').run();
   return { status, valid, invalid, rewards, penalties };
+}
+
+// The signup reward is 10 MSC but it is paid in 2 MSC steps, each one on a real
+// action (a witnessed operation or an attestation), never as a lump sum.
+export async function paySignupInstallment(env: any, userId: number, reason: string) {
+  try {
+    const u = (await env.DB.prepare('SELECT COALESCE(signup_reward_paid,0) AS paid, COALESCE(signup_reward_held,0) AS held FROM users WHERE id=?').bind(userId).first()) as any;
+    if (num(u?.held)) return { skipped: 'held' };
+    const paid = round6(num(u?.paid));
+    if (paid >= 10) return { skipped: 'complete' };
+    const amount = Math.min(2, round6(10 - paid));
+    const pool = (await env.DB.prepare("SELECT balance FROM system_accounts WHERE code='rewards_pool'").first()) as any;
+    if (round6(num(pool?.balance)) < amount) return { skipped: 'pool' };
+    await postTx(env, {
+      kind: 'signup_installment', actorId: userId, refType: 'user', refId: userId,
+      note: `signup reward installment ${amount} (${reason})`,
+      entries: [{ account: 'rewards_pool', delta: -amount }, { userId, delta: amount }],
+    });
+    await env.DB.prepare('UPDATE users SET signup_reward_paid = COALESCE(signup_reward_paid,0) + ? WHERE id=?').bind(amount, userId).run();
+    return { paid: amount, total: round6(paid + amount) };
+  } catch (e) {
+    console.error('signup installment', e);
+    return { skipped: 'error' };
+  }
+}
+
+async function decideKyc(env: any, userId: number) {
+  const rows = ((await env.DB.prepare('SELECT * FROM kyc_attestations WHERE user_id=?').bind(userId).all()) as any).results || [];
+  const valid = rows.filter((r: any) => r.verdict === 'valid').length;
+  const invalid = rows.length - valid;
+  const majority = valid >= 2 ? 'valid' : 'invalid';
+  const approved = majority === 'valid';
+  await env.DB.batch([
+    env.DB.prepare("UPDATE kyc_level2 SET status=?, verified=?, reviewed_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE user_id=?")
+      .bind(approved ? 'approved' : 'rejected', approved ? 1 : 0, userId),
+    env.DB.prepare('UPDATE users SET kyc_level=? WHERE id=? AND kyc_level < ?').bind(approved ? 2 : 1, userId, approved ? 2 : 1),
+  ]);
+  const rewards: any[] = [];
+  for (const a of rows) {
+    const agrees = a.verdict === majority;
+    let paid = 0;
+    if (agrees) {
+      const pool = (await env.DB.prepare("SELECT balance FROM system_accounts WHERE code='witnesses_pool'").first()) as any;
+      if (round6(num(pool?.balance)) >= WITNESS_REWARD) {
+        try {
+          await postTx(env, {
+            kind: 'witness_reward', actorId: a.witness_id, refType: 'kyc', refId: userId,
+            note: `witness reward for the identity check of user ${userId}`,
+            entries: [{ account: 'witnesses_pool', delta: -WITNESS_REWARD }, { userId: a.witness_id, delta: WITNESS_REWARD }],
+          });
+          paid = WITNESS_REWARD;
+        } catch (e) { console.error('kyc witness reward', e); }
+      }
+      await paySignupInstallment(env, a.witness_id, 'kyc attestation');
+    } else {
+      const wh = (await env.DB.prepare('SELECT strikes FROM witness_holds WHERE user_id=?').bind(a.witness_id).first()) as any;
+      await penalize(env, a.witness_id, 0, num(wh?.strikes) + 1, `wrong identity attestation on user ${userId}`);
+    }
+    await env.DB.prepare('UPDATE kyc_attestations SET agrees=?, reward=? WHERE id=?').bind(agrees ? 1 : 0, paid, a.id).run();
+    rewards.push({ witness: a.witness_id, agrees, paid });
+  }
+  await env.DB.prepare('INSERT INTO audit_logs (user_id,action,details,severity) VALUES (?,?,?,?)')
+    .bind(userId, 'KYC_WITNESS_DECISION', JSON.stringify({ valid, invalid, approved, rewards }), 'critical').run();
+  return { approved, valid, invalid, rewards };
 }
 
 // Anything still pending after 24 hours is returned to the payer and treated as
@@ -283,7 +372,8 @@ export async function handleWitness(request: Request, env: any): Promise<Respons
     ).bind(ref, me, to, amount, GAS_FEE, note, 'pending', exp.d).run();
     await env.DB.prepare('INSERT INTO audit_logs (user_id,action,ip,details) VALUES (?,?,?,?)')
       .bind(me, 'transfer_created', ip, JSON.stringify({ transferId: ins.meta.last_row_id, ref, to, amount, gas: GAS_FEE, txId })).run();
-    return json({ success: true, transferId: ins.meta.last_row_id, ref, amount, gas: GAS_FEE, status: 'pending', expires_at: exp.d, txId });
+    const installment = await paySignupInstallment(env, me, 'witnessed operation');
+    return json({ success: true, transferId: ins.meta.last_row_id, ref, amount, gas: GAS_FEE, status: 'pending', expires_at: exp.d, txId, signup_installment: installment });
   }
 
   if (path.endsWith('/transfers/mine') && request.method === 'GET') {
@@ -349,6 +439,73 @@ export async function handleWitness(request: Request, env: any): Promise<Respons
     let decided: any = null;
     if (num(after?.c) >= WITNESSES_NEEDED) decided = await decide(env, t);
     const fresh = await env.DB.prepare('SELECT status FROM transfers WHERE id=?').bind(id).first() as any;
+    return json({ success: true, attestations: num(after?.c), needed: WITNESSES_NEEDED, status: fresh?.status || 'pending', decided });
+  }
+
+  // ---------- identity attestation: three witnesses judge the KYC ----------
+  if (path.endsWith('/witness/kyc-queue') && request.method === 'GET') {
+    const rows = await env.DB.prepare(
+      `SELECT k.user_id, u.username, k.status, k.attempt_count, k.updated_at,
+              (k.document_front IS NOT NULL) AS has_front, (k.document_back IS NOT NULL) AS has_back, (k.video_url IS NOT NULL) AS has_video,
+              (SELECT COUNT(*) FROM kyc_attestations a WHERE a.user_id=k.user_id) AS witnesses
+         FROM kyc_level2 k JOIN users u ON u.id=k.user_id
+        WHERE k.status='pending' AND k.user_id<>?
+          AND NOT EXISTS (SELECT 1 FROM kyc_attestations a WHERE a.user_id=k.user_id AND a.witness_id=?)
+        ORDER BY k.updated_at ASC LIMIT 30`
+    ).bind(me, me).all();
+    return json({ queue: (rows as any).results || [], me: await witnessInfo(env, me) });
+  }
+
+  if (path.endsWith('/witness/kyc-doc') && request.method === 'GET') {
+    const info = await witnessInfo(env, me);
+    if (!info.is_witness) return json({ error: 'Only witnesses can review documents' }, 403);
+    const target = Number(url.searchParams.get('userId'));
+    const side = (url.searchParams.get('side') || 'front').trim();
+    const col = side === 'back' ? 'document_back' : side === 'video' ? 'video_url' : 'document_front';
+    const k = (await env.DB.prepare(`SELECT ${col} AS file, status FROM kyc_level2 WHERE user_id=?`).bind(target).first()) as any;
+    if (!k?.file) return json({ error: 'No document for that side' }, 404);
+    if (k.status !== 'pending') return json({ error: 'This submission is already decided' }, 400);
+    const obj = (await env.KYC_BUCKET.get(k.file)) as any;
+    if (!obj) return json({ error: 'File not in storage' }, 404);
+    const ivB64 = obj.customMetadata?.iv;
+    if (!ivB64) return json({ error: 'Not encrypted' }, 400);
+    const { base64ToIv, decryptFile } = await import('../utils/encryption');
+    const bytes = await decryptFile(await obj.arrayBuffer(), base64ToIv(ivB64), env);
+    await env.DB.prepare('INSERT INTO audit_logs (user_id,action,details,severity) VALUES (?,?,?,?)')
+      .bind(me, 'KYC_DOC_VIEWED', JSON.stringify({ subject: target, side, at: new Date().toISOString() }), 'warning').run();
+    return new Response(bytes, { headers: { 'Content-Type': obj.customMetadata?.originalType || 'application/octet-stream', 'Cache-Control': 'no-store' } });
+  }
+
+  if (path.endsWith('/witness/kyc-attest') && request.method === 'POST') {
+    const { userId, verdict } = await request.json() as any;
+    const target = Number(userId);
+    if (!target) return json({ error: 'userId required' }, 400);
+    if (!['valid', 'invalid'].includes(verdict)) return json({ error: "verdict must be 'valid' or 'invalid'" }, 400);
+    const info = await witnessInfo(env, me);
+    if (!info.is_witness) return json({ error: 'Only witnesses can attest' }, 403);
+    if (!info.verified) return json({ error: 'Witness must be KYC verified' }, 403);
+    if (info.frozen) return json({ error: 'Hold is frozen' }, 403);
+    if (info.hold < MIN_HOLD) return json({ error: `A witness needs a hold of at least ${MIN_HOLD} MSC`, hold: info.hold }, 403);
+    if (info.today >= DAILY_LIMIT) return json({ error: `Daily limit reached (${DAILY_LIMIT})` }, 429);
+    if (target === me) return json({ error: 'Cannot attest your own identity' }, 403);
+    const k = (await env.DB.prepare('SELECT status, document_front FROM kyc_level2 WHERE user_id=?').bind(target).first()) as any;
+    if (!k) return json({ error: 'No KYC submission for that user' }, 404);
+    if (k.status !== 'pending') return json({ error: `Submission is already ${k.status}` }, 400);
+    if (!k.document_front) return json({ error: 'No document uploaded yet' }, 400);
+    const dup = await env.DB.prepare('SELECT id FROM kyc_attestations WHERE user_id=? AND witness_id=?').bind(target, me).first();
+    if (dup) return json({ error: 'You already attested this submission' }, 409);
+    const cnt = (await env.DB.prepare('SELECT COUNT(*) AS c FROM kyc_attestations WHERE user_id=?').bind(target).first()) as any;
+    if (num(cnt?.c) >= WITNESSES_NEEDED) return json({ error: 'Three witnesses already attested', code: 'CLOSED' }, 409);
+
+    await env.DB.prepare('INSERT INTO kyc_attestations (user_id, witness_id, verdict) VALUES (?,?,?)').bind(target, me, verdict).run();
+    await env.DB.prepare("INSERT INTO witness_daily (witness_id, day, attestations) VALUES (?, date('now','+2 hours'), 1) ON CONFLICT(witness_id, day) DO UPDATE SET attestations = attestations + 1").bind(me).run();
+    await env.DB.prepare('UPDATE witnesses SET total_cases = total_cases + 1 WHERE user_id=?').bind(me).run();
+    await paySignupInstallment(env, me, 'identity attestation');
+
+    const after = (await env.DB.prepare('SELECT COUNT(*) AS c FROM kyc_attestations WHERE user_id=?').bind(target).first()) as any;
+    let decided: any = null;
+    if (num(after?.c) >= WITNESSES_NEEDED) decided = await decideKyc(env, target);
+    const fresh = (await env.DB.prepare('SELECT status FROM kyc_level2 WHERE user_id=?').bind(target).first()) as any;
     return json({ success: true, attestations: num(after?.c), needed: WITNESSES_NEEDED, status: fresh?.status || 'pending', decided });
   }
 
