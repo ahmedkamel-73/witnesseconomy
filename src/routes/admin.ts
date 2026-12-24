@@ -601,6 +601,13 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
 
   // One-time, idempotent: encrypt every plaintext phone and fill its blind index.
   if (path.endsWith('/kyc/encrypt-phones') && request.method === 'POST') {
+    // The column and its unique index are part of this step, so an existing
+    // database only needs the one call.
+    try {
+      const has = (await env.DB.prepare("SELECT COUNT(*) AS c FROM pragma_table_info('kyc_level1') WHERE name='phone_hmac'").first()) as any;
+      if (!num(has?.c)) await env.DB.prepare('ALTER TABLE kyc_level1 ADD COLUMN phone_hmac TEXT').run();
+      await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_kyc_phone_hmac ON kyc_level1(phone_hmac) WHERE phone_hmac IS NOT NULL').run();
+    } catch (e) { console.error('phone_hmac column', e); }
     const rows = ((await env.DB.prepare('SELECT id, user_id, phone, phone_hmac FROM kyc_level1').all()) as any).results || [];
     let encrypted = 0, skipped = 0, failed = 0;
     for (const r of rows) {
