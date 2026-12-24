@@ -88,3 +88,10 @@ input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--bor
     margin-inline: auto;
   }
 }
+
+/* the hidden attribute must win over the button's own display rule, otherwise
+   the claim button stays on screen in the claimed state */
+.reward-claim[hidden],
+.reward-ring-wrap[hidden] {
+  display: none;
+}
