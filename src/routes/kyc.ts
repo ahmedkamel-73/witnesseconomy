@@ -2,7 +2,7 @@ import { encryptFile, ivToBase64, base64ToIv, decryptFile } from '../utils/encry
 import { verifySession, isSuperAdmin } from '../middleware/security';
 import { postTx, round6 } from '../utils/ledger';
 
-const KYC1_REWARD = 5;
+const SIGNUP_REWARD = 10;
 const PHONE_RE = /^\+?[0-9]{8,15}$/;
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'application/pdf', 'video/mp4', 'video/webm'];
 
@@ -81,11 +81,11 @@ export async function handleKYC(request: Request, env: any): Promise<Response> {
       let reward = 0;
       const claimed = await env.DB.prepare('UPDATE kyc_level1 SET reward_claimed=1 WHERE user_id=? AND reward_claimed=0').bind(session.id).run();
       if (claimed.meta.changes) {
-        reward = KYC1_REWARD;
+        reward = SIGNUP_REWARD;
         // Paid from the rewards pool: the supply is fixed and never minted again.
         try {
           await postTx(env, {
-            kind: 'kyc_reward', actorId: session.id, refType: 'kyc_level1', note: 'phone verified reward from rewards pool',
+            kind: 'signup_reward', actorId: session.id, refType: 'kyc_level1', note: 'signup reward, paid once the phone is verified',
             entries: [{ account: 'rewards_pool', delta: -reward }, { userId: session.id, delta: reward }],
           });
         } catch {

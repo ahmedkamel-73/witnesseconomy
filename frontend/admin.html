@@ -172,6 +172,17 @@
         <h3>حجوزات الشهود</h3>
         <div class="table-wrap"><table class="tbl" id="hold-tbl"></table></div>
       </div>
+      <div class="card" style="margin-top:16px">
+        <h3>منح تأسيسية لشهود مختارين</h3>
+        <div class="filters">
+          <input id="wg-user" placeholder="رقم المستخدم" inputmode="numeric">
+          <input id="wg-amount" placeholder="المبلغ (مثال 35)" value="35" inputmode="decimal">
+          <input id="wg-reason" placeholder="سبب المنح (مطلوب)">
+          <button class="btn" id="wg-send">منح من صندوق الشهود</button>
+        </div>
+        <div class="hint">بيتحرك من witnesses_pool لحساب المستخدم بقيد مسجل، و بيتسجل في سجل العمليات.</div>
+        <div class="msg" id="wg-msg"></div>
+      </div>
     </section>
 
     <!-- audit -->

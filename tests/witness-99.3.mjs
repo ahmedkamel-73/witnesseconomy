@@ -40,7 +40,7 @@ for (const code of ['platform_treasury', 'witnesses_pool']) {
 await db.prepare("INSERT INTO ledger_entries (tx_id, account, delta, balance_after) SELECT 'seed','mint',balance,balance FROM system_accounts WHERE code='mint'").run();
 
 const users = {};
-for (const name of ['sanad', 'payer', 'payee', 'wit1', 'wit2', 'wit3', 'outsider']) {
+for (const name of ['sanad', 'payer', 'payee', 'payee2', 'payee3', 'wit1', 'wit2', 'wit3', 'outsider']) {
   const r = await call('POST', '/api/auth/register', { body: { username: name, email: `${name}@t.local`, password: 'Passw0rd!1' } });
   users[name] = { id: r.json.userId };
   if (!r.json.userId) console.log('register failed', name, r.status, r.json);
@@ -96,6 +96,10 @@ const outsiderAtt = await call('POST', '/api/witness/attest', { token: users.out
 check('outsider without a hold cannot attest', outsiderAtt.status === 403, outsiderAtt.json);
 
 // three witnesses: two valid, one invalid
+const small = await call('POST', '/api/transfers/create', { token: users.payer.token, body: { toUserId: users.payee.id, amount: 5 } });
+check('a transfer under 30 MSC is refused', small.status === 400 && small.json.min === 30, small.json);
+const cooldown = await call('POST', '/api/transfers/create', { token: users.payer.token, body: { toUserId: users.payee.id, amount: 40 } });
+check('a second transfer to the same account inside 10 days is refused', cooldown.status === 429, cooldown.json);
 const a1 = await call('POST', '/api/witness/attest', { token: users.wit1.token, body: { transferId: t1.json.transferId, verdict: 'valid' } });
 check('first attestation counted', a1.status === 200 && a1.json.attestations === 1 && a1.json.status === 'pending', a1.json);
 const dup = await call('POST', '/api/witness/attest', { token: users.wit1.token, body: { transferId: t1.json.transferId, verdict: 'invalid' } });
@@ -117,7 +121,7 @@ const pen = await call('GET', '/api/admin/witness-penalties', { token: users.san
 check('penalty is recorded for the admin', pen.json.penalties.length === 1 && pen.json.penalties[0].amount === 1, pen.json.penalties);
 
 // second operation: majority invalid -> reversal
-const t2 = await call('POST', '/api/transfers/create', { token: users.payer.token, body: { toUserId: users.payee.id, amount: 50 } });
+const t2 = await call('POST', '/api/transfers/create', { token: users.payer.token, body: { toUserId: users.payee2.id, amount: 50 } });
 const payerBefore = (await call('GET', '/api/balance', { token: users.payer.token })).json.balance;
 await call('POST', '/api/witness/attest', { token: users.wit1.token, body: { transferId: t2.json.transferId, verdict: 'valid' } });
 await call('POST', '/api/witness/attest', { token: users.wit2.token, body: { transferId: t2.json.transferId, verdict: 'invalid' } });
@@ -129,18 +133,18 @@ const w1st = await call('GET', '/api/witness/status', { token: users.wit1.token 
 check('the wrong witness on a reversed operation is penalised', w1st.json.strikes === 1, w1st.json);
 
 // expiry after 24h
-const t3 = await call('POST', '/api/transfers/create', { token: users.payer.token, body: { toUserId: users.payee.id, amount: 20 } });
+const t3 = await call('POST', '/api/transfers/create', { token: users.payer.token, body: { toUserId: users.payee3.id, amount: 30 } });
 await db.prepare("UPDATE transfers SET expires_at = datetime('now','-1 hours') WHERE id=?").bind(t3.json.transferId).run();
 const payerPreExpire = (await call('GET', '/api/balance', { token: users.payer.token })).json.balance;
 await call('GET', '/api/witness/queue', { token: users.wit2.token });
 const exp = await db.prepare('SELECT status FROM transfers WHERE id=?').bind(t3.json.transferId).first();
 check('an unattested operation expires', exp.status === 'expired', exp);
 const payerPostExpire = (await call('GET', '/api/balance', { token: users.payer.token })).json.balance;
-check('expiry returns the money to the payer', Math.abs(payerPostExpire - (payerPreExpire + 20)) < 1e-6, { payerPreExpire, payerPostExpire });
+check('expiry returns the money to the payer', Math.abs(payerPostExpire - (payerPreExpire + 30)) < 1e-6, { payerPreExpire, payerPostExpire });
 
 // daily limit
 await db.prepare("INSERT INTO witness_daily (witness_id, day, attestations) VALUES (?, date('now','+2 hours'), 5) ON CONFLICT(witness_id, day) DO UPDATE SET attestations=5").bind(users.wit2.id).run();
-const t4 = await call('POST', '/api/transfers/create', { token: users.payer.token, body: { toUserId: users.payee.id, amount: 5 } });
+const t4 = await call('POST', '/api/transfers/create', { token: users.wit1.token, body: { toUserId: users.payee.id, amount: 30 } });
 const limit = await call('POST', '/api/witness/attest', { token: users.wit2.token, body: { transferId: t4.json.transferId, verdict: 'valid' } });
 check('the fifth attestation of the day is the last', limit.status === 429, limit.json);
 

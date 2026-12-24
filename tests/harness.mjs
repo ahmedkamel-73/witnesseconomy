@@ -170,7 +170,7 @@ await block('kyc', async () => {
   const bad = await call('POST', '/api/kyc/level1/verify', { token: users[2].token, body: { code: '000000' } });
   rec('kyc', 'wrong phone code rejected', 'POST /api/kyc/level1/verify', bad.status, bad.status === 400, bad.json?.error);
   const ok = await call('POST', '/api/kyc/level1/verify', { token: users[2].token, body: { code } });
-  rec('kyc', 'phone verified, 5 MSC reward', 'POST /api/kyc/level1/verify', ok.status, ok.status === 200 && ok.json?.reward === 5, `reward=${ok.json?.reward} balance=${ok.json?.balance}`);
+  rec('kyc', 'phone verified, 10 MSC signup reward', 'POST /api/kyc/level1/verify', ok.status, ok.status === 200 && ok.json?.reward === 10, `reward=${ok.json?.reward} balance=${ok.json?.balance}`);
   // second account cannot reuse the same phone
   await call('POST', '/api/kyc/level1/start', { token: users[3].token, body: { phone: '+201000000002' } });
   const dup = await call('POST', '/api/kyc/level1/start', { token: users[3].token, body: { phone: '+201000000002' } });
@@ -200,7 +200,7 @@ await block('daily', async () => {
   rec('daily', 'start timer', 'POST /api/economy/daily-reward/start', s.status, s.status === 200, s.json?.error || 'ok');
   await new Promise((r) => setTimeout(r, 15500));
   const c = await call('POST', '/api/economy/daily-reward', { token: users[2].token, body: { adProof: 'p1' } });
-  rec('daily', 'claim 1 MSC', 'POST /api/economy/daily-reward', c.status, c.status === 200 && c.json?.reward === 1, `reward=${c.json?.reward} balance=${c.json?.balance}`);
+  rec('daily', 'claim 2 MSC daily reward', 'POST /api/economy/daily-reward', c.status, c.status === 200 && c.json?.reward === 2, `reward=${c.json?.reward} balance=${c.json?.balance}`);
   const drkv = await mf.getKVNamespace('DAILY_REWARD_KV');
   await drkv.put(`timer:${users[2].id}`, JSON.stringify({ startedAt: Date.now() - 20000 }), { expirationTtl: 300 });
   const c2 = await call('POST', '/api/economy/daily-reward', { token: users[2].token, body: { adProof: 'p2' } });
@@ -227,7 +227,7 @@ await block('staking', async () => {
   await db.prepare("UPDATE stakes SET unlock_at='2020-01-01T00:00:00Z' WHERE id=?").bind(st.json?.stakeId).run();
   const un = await call('POST', '/api/staking/unstake', { token: users[2].token, body: { stakeId: st.json?.stakeId } });
   const twice = await call('POST', '/api/staking/unstake', { token: users[2].token, body: { stakeId: st.json?.stakeId } });
-  rec('staking', 'unstake returns principal + reward', 'POST /api/staking/unstake', un.status, un.status === 200 && un.json?.reward > 0, `reward=${un.json?.reward} balance=${un.json?.balance}`);
+  rec('staking', 'unstake returns the principal, no yield', 'POST /api/staking/unstake', un.status, un.status === 200 && un.json?.reward === 0, `reward=${un.json?.reward} balance=${un.json?.balance}`);
   rec('staking', 'unstake twice rejected', 'POST /api/staking/unstake', twice.status, twice.status === 400, twice.json?.error);
 });
 

@@ -412,3 +412,10 @@ CREATE TABLE IF NOT EXISTS witness_penalties (
   FOREIGN KEY(witness_id) REFERENCES users(id)
 );
 CREATE INDEX IF NOT EXISTS idx_witness_penalties_witness ON witness_penalties(witness_id);
+
+-- Small key/value store for economy parameters (the reward-halving reference).
+CREATE TABLE IF NOT EXISTS economy_params (
+  key TEXT PRIMARY KEY,
+  value TEXT,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);

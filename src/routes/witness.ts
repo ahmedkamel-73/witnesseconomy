@@ -12,6 +12,8 @@ const DAILY_LIMIT = 5;
 const TTL_HOURS = 24;
 const FREEZE_DAYS = 30;
 const MSC_MAX_WALLET = 300000;
+const MIN_TRANSFER = 30;
+const COOLDOWN_DAYS = 10;
 
 function json(body: any, status = 200) {
   return Response.json(body, { status });
@@ -242,6 +244,14 @@ export async function handleWitness(request: Request, env: any): Promise<Respons
     if (!to) return json({ error: 'toUserId required' }, 400);
     if (to === me) return json({ error: 'Cannot send to yourself' }, 400);
     if (!(amount > 0)) return json({ error: 'amount must be positive' }, 400);
+    if (amount < MIN_TRANSFER) return json({ error: `The smallest transfer is ${MIN_TRANSFER} MSC`, min: MIN_TRANSFER }, 400);
+    const last = (await env.DB.prepare(
+      "SELECT id, created_at FROM transfers WHERE from_id=? AND to_id=? AND created_at > datetime('now','-" + COOLDOWN_DAYS + " days') ORDER BY id DESC LIMIT 1"
+    ).bind(me, to).first()) as any;
+    if (last && !admin) {
+      const next = (await env.DB.prepare("SELECT datetime(?, '+" + COOLDOWN_DAYS + " days') AS d").bind(last.created_at).first()) as any;
+      return json({ error: `One transfer per account every ${COOLDOWN_DAYS} days`, next_allowed_at: next?.d || null }, 429);
+    }
     if (!admin) {
       // Either the phone step (kyc_level1) or a KYC level an admin granted counts.
       const k = (await env.DB.prepare(

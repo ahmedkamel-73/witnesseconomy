@@ -388,6 +388,18 @@
     }
   }
 
+  async function sendGrant() {
+    const userId = Number($('wg-user').value);
+    const amount = Number($('wg-amount').value);
+    const reason = $('wg-reason').value.trim();
+    if (!userId || !(amount > 0)) return msg('wg-msg', 'اكتب المستخدم و المبلغ');
+    if (reason.length < 3) return msg('wg-msg', 'السبب مطلوب');
+    if (!confirm(`منح ${amount} MSC من صندوق الشهود للمستخدم ${userId}؟`)) return;
+    const r = await WE.api('/api/admin/witness/grant', { method: 'POST', body: { userId, amount, reason } });
+    msg('wg-msg', r.ok ? `تم المنح. صندوق الشهود: ${fmt(r.data.witnesses_pool)}` : (r.data.error || 'فشل'), r.ok);
+    if (r.ok) { $('wg-reason').value = ''; loadWitness(); }
+  }
+
   // ---------- tabs ----------
   const loaders = {
     overview: loadOverview, users: loadUsers, treasury: loadTreasury, market: loadMarket,
@@ -437,6 +449,7 @@
   $('err-refresh')?.addEventListener('click', loadErrors);
   $('au-search')?.addEventListener('click', loadAudit);
   $('w-refresh')?.addEventListener('click', loadWitness);
+  $('wg-send')?.addEventListener('click', sendGrant);
   $('w-status')?.addEventListener('change', loadWitness);
   document.addEventListener('DOMContentLoaded', boot);
 })();

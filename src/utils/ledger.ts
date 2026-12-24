@@ -107,6 +107,32 @@ export async function postTx(
   return { txId };
 }
 
+// Daily reward schedule: 2 MSC, halved every time the rewards pool falls another
+// 20% below the balance it had when the schedule started. The reference is
+// stored once in economy_params, so the level survives restarts.
+export async function dailyRewardAmount(env: any): Promise<{ amount: number; level: number; pool: number; reference: number }> {
+  const pool = round6(Number(((await env.DB.prepare("SELECT balance FROM system_accounts WHERE code='rewards_pool'").first()) as any)?.balance || 0));
+  let ref = 0;
+  try {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS economy_params (key TEXT PRIMARY KEY, value TEXT, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)').run();
+    const row = (await env.DB.prepare("SELECT value FROM economy_params WHERE key='rewards_pool_reference'").first()) as any;
+    if (row) ref = round6(Number(row.value) || 0);
+    if (!row) {
+      await env.DB.prepare("INSERT OR IGNORE INTO economy_params (key, value, updated_at) VALUES ('rewards_pool_reference', ?, CURRENT_TIMESTAMP)").bind(String(pool)).run();
+      ref = pool;
+    }
+  } catch (e) {
+    console.error('reward schedule', e);
+  }
+  let level = 0;
+  if (ref > 0 && pool > 0 && pool < ref) {
+    level = Math.floor(Math.log(pool / ref) / Math.log(0.8) + 1e-9);
+    if (!Number.isFinite(level) || level < 0) level = 0;
+  }
+  const amount = Math.max(0.25, round6(2 * Math.pow(0.5, level)));
+  return { amount, level, pool, reference: ref };
+}
+
 export async function supply(env: any) {
   const circ = (await env.DB.prepare('SELECT COALESCE(SUM(balance), 0) AS total FROM users').first()) as any;
   const accs = (await env.DB.prepare('SELECT code, balance FROM system_accounts').all()) as any;

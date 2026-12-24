@@ -1,7 +1,7 @@
 import { verifySession } from '../middleware/security';
 import { postTx, round6 } from '../utils/ledger';
 
-const APY = 0.12;
+const APY = 0; // the hold is not an investment: it buys the right to be a witness
 const MIN_STAKE = 30;
 const MAX_STAKE = 300000;
 const DAY_MS = 86400000;
@@ -19,7 +19,7 @@ export async function handleStaking(request: Request, env: any): Promise<Respons
   const session = await verifySession(token, env);
 
   if (url.pathname.endsWith('/staking/info')) {
-    return json({ apy: `${APY * 100}% APY`, min_stake: MIN_STAKE, periods: ['7d', '30d', '90d'], max_stake: MAX_STAKE });
+    return json({ apy: '0% - the hold pays no interest', min_stake: MIN_STAKE, periods: ['7d', '30d', '90d'], max_stake: MAX_STAKE });
   }
 
   if (!session) return json({ error: 'Auth required' }, 401);

@@ -1,7 +1,7 @@
 import { verifySession } from '../middleware/security';
-import { postTx, supply, round6 } from '../utils/ledger';
+import { postTx, supply, round6, dailyRewardAmount } from '../utils/ledger';
 
-const DAILY_REWARD = 1;
+const DAILY_REWARD_BASE = 2;
 const TIMER_MIN_MS = 15000;
 const TIMER_MAX_MS = 300000;
 
@@ -52,16 +52,19 @@ export async function handleEconomy(request: Request, env: any): Promise<Respons
       // Reserve the day first: the UNIQUE(user_id, claim_day) index is the real guard.
       const day = await env.DB.prepare(`SELECT ${CAIRO_DAY} AS d`).first() as any;
       const claim = await env.DB.prepare('INSERT OR IGNORE INTO daily_claims (user_id, claim_day, amount, ip) VALUES (?,?,?,?)')
-        .bind(userId, day.d, DAILY_REWARD, ip).run();
+        .bind(userId, day.d, DAILY_REWARD_BASE, ip).run();
       if (!claim.meta.changes) return json({ error: 'Already claimed today' }, 400);
 
       // The supply is fixed, so a reward can only be paid out of the rewards pool.
-      // If the pool cannot cover it, the day's reservation is rolled back.
+      // The amount halves as the pool drains; if it cannot cover the day's reward
+      // the reservation is rolled back.
+      const schedule = await dailyRewardAmount(env);
+      const reward = schedule.amount;
       let txId = '';
       try {
         const r = await postTx(env, {
-          kind: 'daily_reward', actorId: userId, refType: 'daily_claim', note: `daily reward ${DAILY_REWARD} from rewards pool`,
-          entries: [{ account: 'rewards_pool', delta: -DAILY_REWARD }, { userId, delta: DAILY_REWARD }],
+          kind: 'daily_reward', actorId: userId, refType: 'daily_claim', note: `daily reward ${reward} from rewards pool (level ${schedule.level})`,
+          entries: [{ account: 'rewards_pool', delta: -reward }, { userId, delta: reward }],
         });
         txId = r.txId;
       } catch (e: any) {
@@ -71,9 +74,9 @@ export async function handleEconomy(request: Request, env: any): Promise<Respons
       await env.DAILY_REWARD_KV.put(proofKey, JSON.stringify({ userId, usedAt: Date.now() }), { expirationTtl: 86400 });
       await env.DAILY_REWARD_KV.delete(key);
       await env.DB.prepare('INSERT INTO audit_logs (user_id,action,ip,details) VALUES (?,?,?,?)')
-        .bind(userId, 'daily_reward', ip, JSON.stringify({ amount: DAILY_REWARD, txId })).run();
+        .bind(userId, 'daily_reward', ip, JSON.stringify({ amount: reward, txId })).run();
       const bal = await env.DB.prepare('SELECT balance FROM users WHERE id=?').bind(userId).first() as any;
-      return json({ success: true, reward: DAILY_REWARD, balance: round6(bal?.balance || 0), txId });
+      return json({ success: true, reward, level: schedule.level, balance: round6(bal?.balance || 0), txId });
     } catch (e: any) {
       console.error('daily reward', e);
       return json({ error: 'Claim failed' }, 500);

@@ -570,6 +570,34 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
     return json({ success: true, status });
   }
 
+  // Founding grant for a chosen witness, paid out of witnesses_pool. Used to
+  // bootstrap the first witnesses, who need a 30 MSC hold before they can serve.
+  if (path.endsWith('/witness/grant') && request.method === 'POST') {
+    const { userId, amount, reason } = await request.json() as any;
+    const target = Number(userId);
+    const amt = round6(num(amount));
+    if (!target) return json({ error: 'userId required' }, 400);
+    if (!(amt > 0)) return json({ error: 'amount must be positive' }, 400);
+    if (!reason || String(reason).trim().length < 3) return json({ error: 'A reason is required for every grant' }, 400);
+    const u = await env.DB.prepare('SELECT id, username, balance, role, is_superadmin FROM users WHERE id=?').bind(target).first() as any;
+    if (!u) return json({ error: 'User not found' }, 404);
+    if (!isSuperAdmin(u) && round6(num(u.balance) + amt) > MSC_MAX_WALLET) return json({ error: `Wallet limit is ${MSC_MAX_WALLET} MSC for normal accounts` }, 400);
+    let txId = '';
+    try {
+      const r = await postTx(env, {
+        kind: 'witness_grant', actorId: session.id, refType: 'user', refId: target,
+        note: `founding witness grant: ${String(reason).slice(0, 140)}`,
+        entries: [{ account: 'witnesses_pool', delta: -amt }, { userId: target, delta: amt }],
+      });
+      txId = r.txId;
+    } catch (e: any) {
+      return json({ error: String(e?.message || 'Grant failed') }, 400);
+    }
+    await auditAdmin(env, session, ip, 'ADMIN_WITNESS_GRANT', { target, username: u.username, amount: amt, reason: String(reason).slice(0, 200), txId }, 'critical');
+    const pool = await env.DB.prepare("SELECT balance FROM system_accounts WHERE code='witnesses_pool'").first() as any;
+    return json({ success: true, userId: target, granted: amt, witnesses_pool: round6(num(pool?.balance)), txId });
+  }
+
   // ---------- witness operations ----------
   if (path.endsWith('/transfers') && request.method === 'GET') {
     const status = (url.searchParams.get('status') || '').trim();
