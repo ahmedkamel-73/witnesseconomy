@@ -212,7 +212,8 @@ label {
     display: none;
   }
 
-  .header .nav a {
+  .header .nav a,
+  .header .nav .nav-auth-btn {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap);
@@ -299,7 +300,8 @@ label {
   margin-bottom: 6px;
 }
 
-.js-ui .header .nav a {
+.js-ui .header .nav a,
+.js-ui .header .nav .nav-auth-btn {
   display: flex;
   align-items: center;
   min-height: 48px;
@@ -311,6 +313,7 @@ label {
 }
 
 .js-ui .header .nav a:hover,
+.js-ui .header .nav .nav-auth-btn:hover,
 .js-ui .header .nav a.active {
   background: rgba(212, 175, 55, 0.14);
   color: var(--gold);
@@ -322,6 +325,17 @@ label {
   background: var(--gold);
   color: #000;
   font-weight: 700;
+}
+
+/* the logout control has to be a button so it can clear the session, but it
+   must look exactly like the other menu links */
+.header .nav .nav-auth-btn {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
 }
 
 .nav-scrim {
