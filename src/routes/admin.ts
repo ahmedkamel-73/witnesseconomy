@@ -199,6 +199,21 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
     return json({ success: true, userId: target, is_active: on });
   }
 
+  if (path.endsWith('/users/password') && request.method === 'POST') {
+    const { userId, password } = await request.json() as any;
+    const target = Number(userId);
+    if (!target) return json({ error: 'userId required' }, 400);
+    if (typeof password !== 'string' || password.length < 8) return json({ error: 'Password must be at least 8 characters' }, 400);
+    const u = (await env.DB.prepare('SELECT id, username FROM users WHERE id=?').bind(target).first()) as any;
+    if (!u) return json({ error: 'User not found' }, 404);
+    const { hashPassword } = await import('../middleware/security');
+    const { hash, salt } = await hashPassword(password);
+    await env.DB.prepare('UPDATE users SET password_hash=?, salt=?, failed_login_attempts=0, locked_until=NULL WHERE id=?')
+      .bind(hash, salt, target).run();
+    await auditAdmin(env, session, ip, 'ADMIN_PASSWORD_RESET', { target, username: u.username }, 'critical');
+    return json({ success: true, userId: target });
+  }
+
   if (path.endsWith('/users/kyc') && request.method === 'POST') {
     const { userId, level, note } = await request.json() as any;
     const target = Number(userId);
