@@ -9,7 +9,7 @@ a{color:var(--gold);text-decoration:none}
 .logo span{color:var(--gold)}
 .nav{display:flex;gap:18px;font-size:14px}
 .nav a{color:var(--muted)} .nav a:hover,.nav a.active{color:var(--gold)}
-.balance-pill{background:var(--card);border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:13px}
+.balance-pill{background:var(--card);border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:14px}
 .btn{background:var(--gold);color:#000;border:none;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer}
 .btn:hover{background:var(--gold2)} .btn-outline{background:transparent;color:var(--gold);border:1px solid var(--gold)}
 .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
@@ -18,7 +18,7 @@ a{color:var(--gold);text-decoration:none}
 .progress-bar{height:100%;background:var(--gold);transition:width .2s}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;place-items:center;z-index:100}
 .modal.open{display:grid}
-.footer{margin-top:60px;border-top:1px solid var(--border);padding:24px 0;color:var(--muted);font-size:12px;text-align:center}
+.footer{margin-top:60px;border-top:1px solid var(--border);padding:24px 0;color:var(--muted);font-size:14px;text-align:center}
 input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--text)}
-.badge{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--border)}
+.badge{font-size:14px;padding:3px 8px;border-radius:999px;border:1px solid var(--border)}
 .badge-gold{border-color:var(--gold);color:var(--gold)}
