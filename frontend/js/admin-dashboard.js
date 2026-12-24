@@ -96,6 +96,7 @@
     const rows = (r.data.users || []).map((u) => `<tr>
       <td>${int(u.id)}</td>
       <td>${esc(u.username)}<div class="hint">${esc(u.email)}</div></td>
+      <td class="mono small">${esc(u.wallet_address || '—')}</td>
       <td>${esc(u.role)}${u.is_superadmin ? ' <span class="pill">admin</span>' : ''}</td>
       <td>${int(u.kyc_level)}</td>
       <td>${fmt(u.balance)}</td>
@@ -110,7 +111,7 @@
         <button class="btn btn-sm btn-outline" data-act="balance" data-id="${int(u.id)}">رصيد</button>
       </td>
     </tr>`);
-    table($('users-tbl'), ['#', 'المستخدم', 'الدور', 'KYC', 'الرصيد', 'الحالة', 'إجراءات'], rows);
+    table($('users-tbl'), ['#', 'المستخدم', 'العنوان', 'الدور', 'KYC', 'الرصيد', 'الحالة', 'إجراءات'], rows);
     $('users-tbl').querySelectorAll('[data-act]').forEach((b) => { b.onclick = () => userAction(b.dataset.act, b); });
   }
 

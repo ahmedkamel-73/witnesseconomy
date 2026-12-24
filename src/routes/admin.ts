@@ -160,7 +160,7 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
     if (status === 'active') where += ' AND COALESCE(is_active,1)=1';
     const rows = await env.DB.prepare(
       `SELECT id, username, email, role, is_superadmin, balance, kyc_level, reputation, totp_enabled, created_at, last_login,
-              COALESCE(is_active,1) AS is_active, suspended_reason
+              COALESCE(is_active,1) AS is_active, suspended_reason, wallet_address
          FROM users${where} ORDER BY id DESC LIMIT ? OFFSET ?`
     ).bind(...binds, limit, offset).all();
     const total = await env.DB.prepare(`SELECT COUNT(*) AS c FROM users${where}`).bind(...binds).first() as any;
