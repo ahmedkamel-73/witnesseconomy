@@ -152,7 +152,7 @@ check('the fifth attestation of the day is the last', limit.status === 429, limi
 const audit = await call('GET', '/api/admin/ledger/check', { token: users.sanad.token });
 check('ledger balanced with pending money in escrow', audit.json.balanced === true && audit.json.supply.matches === true, audit.json.supply);
 const health = await call('GET', '/api/health');
-check('health reports 9.9.3', health.json.version === '9.9.3', health.json);
+check('health reports the package version', health.json.version === '9.9.6', health.json);
 console.log(`\n${pass} passed, ${fail} failed`);
 await mf.dispose();
 process.exit(fail ? 1 : 0);

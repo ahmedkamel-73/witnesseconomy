@@ -192,7 +192,7 @@ ledger = await call('GET', '/api/admin/ledger/check', { token });
 check('ledger still balanced at the end', ledger.json.balanced && ledger.json.supply.matches, ledger.json.supply);
 check('minted is exactly the cap', ledger.json.supply.minted === 300000000, ledger.json.supply);
 const health = await call('GET', '/api/health');
-check('health reports 9.9.3', health.json.version === '9.9.3', health.json);
+check('health reports the package version', health.json.version === '9.9.6', health.json);
 const d1 = await db.prepare("SELECT COUNT(*) AS c FROM transactions WHERE kind='genesis'").first();
 check('exactly one genesis transaction', d1.c === 1, d1);
 const mintRow = await db.prepare("SELECT balance FROM system_accounts WHERE code='mint'").first();
