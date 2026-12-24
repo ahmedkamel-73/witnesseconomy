@@ -47,21 +47,20 @@
       ring.style.strokeDasharray = String(CIRC);
       ring.style.strokeDashoffset = String(CIRC * (1 - left / DAY_MS));
     }
+    // the ring is always on screen and it is the only place the countdown
+    // lives; the button appears only while there is something to claim
+    if (ringWrap) ringWrap.hidden = false;
     if (claimedToday()) {
-      // the ring already shows the wait, so the button would only repeat it
-      if (ringWrap) ringWrap.hidden = false;
       btn.hidden = true;
       btn.disabled = true;
       btn.classList.remove('is-ready');
       if (stateEl) stateEl.textContent = I18N.t('reward.claimedToday');
     } else {
-      // the ring is a wait clock: while the reward is available the button is
-      // the only thing to show, so the two never contradict each other
-      if (ringWrap) ringWrap.hidden = !busy;
       btn.hidden = false;
       btn.disabled = busy;
       btn.classList.toggle('is-ready', !busy);
-      btn.textContent = busy ? I18N.t('reward.waiting', { n: WAIT_S }) : I18N.t('reward.claim');
+      // never put the wait time on the button: the ring already carries it
+      btn.textContent = busy ? I18N.t('common.loading') : I18N.t('reward.claim');
       if (stateEl) stateEl.textContent = I18N.t('reward.ready');
     }
   }
@@ -91,7 +90,7 @@
       const t = setInterval(() => {
         left -= 1;
         if (left <= 0) { clearInterval(t); resolve(); return; }
-        btn.textContent = I18N.t('reward.waiting', { n: left });
+        // the seconds are written once, in the note under the ring
         if (txt) txt.textContent = I18N.t('reward.waiting', { n: left });
       }, 1000);
     });
