@@ -6,6 +6,8 @@
   const ring = document.getElementById('reward-ring-fg');
   const cd = document.getElementById('reward-countdown');
   const stateEl = document.getElementById('reward-state');
+  const todayEl = document.getElementById('reward-today');
+  const AMOUNT_KEY = 'we_reward_amount';
   if (!btn) return;
 
   const CLAIM_KEY = 'we_reward_claim';
@@ -57,6 +59,14 @@
     }
   }
 
+  // the amount halves as the rewards pool drains, so it is never hardcoded:
+  // it comes from the last claim the server confirmed
+  function paintToday(amount) {
+    if (!todayEl) return;
+    const n = Number(amount);
+    todayEl.textContent = n > 0 ? I18N.t('index.reward.today', { amount: WE.money(n) }) : I18N.t('index.reward.todayPool');
+  }
+
   function startTicking() {
     clearInterval(tick);
     paint();
@@ -83,6 +93,10 @@
     busy = false;
     if (r.ok) {
       markClaimed();
+      if (r.data && r.data.reward) {
+        try { localStorage.setItem(AMOUNT_KEY, String(r.data.reward)); } catch {}
+        paintToday(r.data.reward);
+      }
       if (txt) txt.textContent = I18N.t('js.reward.claimed', { balance: WE.money(r.data.balance) });
       paint();
       WE.paintBalance();
@@ -101,6 +115,9 @@
   // dictionary to exist; otherwise the labels show raw keys
   function start() {
     startTicking();
+    let cached = 0;
+    try { cached = Number(localStorage.getItem(AMOUNT_KEY)) || 0; } catch {}
+    paintToday(cached);
     let tries = 0;
     const again = setInterval(() => {
       tries += 1;

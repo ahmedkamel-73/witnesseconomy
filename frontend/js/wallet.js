@@ -19,7 +19,7 @@
 
     const st = await WE.api('/api/staking/mine');
     const stEl = document.getElementById('wallet-staking');
-    if (stEl && st.ok) stEl.textContent = `${WE.money(st.data.active_total)} MSC`;
+    if (stEl && st.ok) stEl.textContent = WE.money(st.data.active_total); // the markup prints the unit
 
     const led = await WE.api('/api/balance/ledger');
     if (led.ok) {

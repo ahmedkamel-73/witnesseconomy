@@ -13,7 +13,10 @@
   ];
   const FALLBACK = 'en';
   const STORE_KEY = 'we_lang';
-  const CACHE_PREFIX = 'we_locale_';
+  // bump when locale files gain keys: a cached dictionary would otherwise
+  // keep serving the old set and new keys would show up as raw key names
+  const LOCALE_VERSION = 'v9.9.4-1';
+  const CACHE_PREFIX = 'we_locale_' + LOCALE_VERSION + '_';
 
   const byCode = Object.fromEntries(LANGS.map((l) => [l.code, l]));
 
