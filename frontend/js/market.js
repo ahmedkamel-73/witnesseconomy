@@ -154,7 +154,7 @@
             : `<button class="btn" id="buy" type="button" ${soldOut || blocked ? 'disabled style="opacity:.55"' : ''}>${soldOut ? t('shop.soldOut') : t('shop.buyWithEscrow')}</button>`}
           ${v.is_owner ? '' : `<button class="btn-outline btn" id="ask" type="button">${t('shop.askSeller')}</button>`}
         </div>
-        <p class="mkt-foot">${t('shop.directNote')}</p>`;
+      `;
 
       document.getElementById('buy')?.addEventListener('click', () => buy(p));
       document.getElementById('ask')?.addEventListener('click', () => ask(p));
