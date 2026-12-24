@@ -63,7 +63,7 @@ class_name = "P2POrderRoom"
 
 [[migrations]]
 tag = "v1"
-new_classes = ["P2POrderRoom"]
+new_sqlite_classes = ["P2POrderRoom"]
 
 # --- Cron (daily backup + cleanup + ledger audit) -------------------------
 [triggers]
