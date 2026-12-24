@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="shop.newTitle"></title>
+<link rel="stylesheet" href="/css/styles.css">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/css/responsive.css">
+<link rel="stylesheet" href="/css/market.css">
+</head>
+<body>
+<header class="header"><div class="container header-inner">
+<div class="logo">WITNESS <span>ECONOMY</span></div>
+<nav class="nav">
+<a href="index.html" data-i18n="nav.home"></a>
+<a href="market.html" data-i18n="nav.market"></a>
+<a href="p2p-market.html" data-i18n="nav.p2p"></a>
+<a href="wallet.html" data-i18n="nav.wallet"></a>
+</nav>
+<div><span id="balance-pill" class="balance-pill">0.00 MSC</span></div>
+</div></header>
+
+<main class="container" style="padding:18px 0 0">
+<h1 style="font-size:20px;margin:0 0 14px" data-i18n="shop.newListing"></h1>
+<div class="mkt-gate" id="gate"></div>
+
+<form id="form" novalidate>
+  <div class="mkt-field">
+    <label data-i18n="shop.photos"></label>
+    <div class="mkt-photos">
+      <label class="mkt-photo-add" for="photo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="shop.photoAdd"></span>
+      </label>
+      <div class="mkt-photo-prev" id="preview" hidden></div>
+    </div>
+    <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+    <p style="font-size:12px;color:var(--muted);margin:8px 0 0" data-i18n="shop.firstPhoto"></p>
+  </div>
+
+  <div class="mkt-field">
+    <label for="title" data-i18n="shop.name"></label>
+    <input id="title" maxlength="80" data-i18n-placeholder="shop.namePh" required>
+  </div>
+
+  <div class="mkt-field">
+    <label for="description" data-i18n="shop.description"></label>
+    <textarea id="description" maxlength="1200" data-i18n-placeholder="shop.descriptionPh"></textarea>
+  </div>
+
+  <div class="mkt-field">
+    <label for="category" data-i18n="shop.category"></label>
+    <select id="category"></select>
+  </div>
+
+  <div class="mkt-row">
+    <div class="mkt-field">
+      <label for="quantity" data-i18n="shop.quantity"></label>
+      <input id="quantity" type="number" min="1" max="999" value="1" inputmode="numeric">
+    </div>
+    <div class="mkt-field">
+      <label for="price" data-i18n="shop.priceMsc"></label>
+      <input id="price" type="number" min="0.01" step="0.01" inputmode="decimal" data-i18n-placeholder="shop.pricePh">
+    </div>
+  </div>
+  <p style="font-size:12px;color:var(--muted);margin:-8px 0 14px" data-i18n="shop.priceMscOnly"></p>
+
+  <div class="mkt-field">
+    <label for="city" data-i18n="shop.city"></label>
+    <input id="city" maxlength="40" data-i18n-placeholder="shop.cityPh">
+  </div>
+
+  <div class="mkt-field">
+    <label data-i18n="shop.delivery"></label>
+    <div class="mkt-delivery" id="delivery">
+      <label class="on" data-v="shipping"><input type="radio" name="delivery" value="shipping" checked hidden><span data-i18n="shop.shipping"></span></label>
+      <label data-v="hand"><input type="radio" name="delivery" value="hand" hidden><span data-i18n="shop.hand"></span></label>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:8px 0 0" data-i18n="shop.deliveryNote"></p>
+  </div>
+
+  <div class="mkt-actions">
+    <button class="btn" id="publish" type="submit" data-i18n="shop.publish"></button>
+  </div>
+  <p class="mkt-foot" id="msg" data-i18n="shop.publishNote"></p>
+</form>
+</main>
+
+<footer class="footer"><div class="container"><span data-i18n="footer.lineLong"></span></div></footer>
+<script src="/js/app.js"></script>
+<script src="/js/market.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/ui.js" defer></script>
+<script src="/js/pwa.js" defer></script>
+</body>
+</html>

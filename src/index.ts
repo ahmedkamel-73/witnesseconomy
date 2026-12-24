@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { handleTelegramVerify } from './routes/telegram';
 import { handleAuth } from './routes/auth';
 import { handleP2P } from './routes/p2p';
+import { handleMarket, releaseDueMarketOrders } from './routes/market';
 import { handleKYC } from './routes/kyc';
 import { handleToken } from './routes/tokens';
 import { handleEconomy } from './routes/daily';
@@ -66,7 +67,7 @@ app.use('*', async (c, next) => {
 
 app.get('/api/health', (c) => c.json({
   status: 'ok',
-  version: '9.9.6',
+  version: '9.9.7',
   msc: { maxTotal: 300000000, maxWallet: 300000, note: 'MSC only, fixed supply, minted once at genesis, admin exempt' },
   tokens: { fee: 0.1, burned: true, maxPerUser: 3, tiered: '45d/10H, 90d/50H' },
 }));
@@ -74,6 +75,9 @@ app.get('/api/health', (c) => c.json({
 app.post('/api/telegram/verify', async (c) => handleTelegramVerify(c.req.raw, c.env));
 app.all('/api/auth/*', async (c) => handleAuth(c.req.raw, c.env));
 app.all('/api/p2p/*', async (c) => handleP2P(c.req.raw, c.env));
+// السوق: the products marketplace. Separate from /api/p2p, which stays the
+// MSC↔EGP exchange.
+app.all('/api/market/*', async (c) => handleMarket(c.req.raw, c.env));
 app.all('/api/kyc/*', async (c) => handleKYC(c.req.raw, c.env));
 app.all('/api/tokens/*', async (c) => handleToken(c.req.raw, c.env));
 app.get('/api/economy/public', async (c) => handlePublicEconomy(c.req.raw, c.env));
@@ -113,9 +117,11 @@ export default {
         await pruneErrors(env);
       }
       await expirePendingTransfers(env, 100);
+      // 24 hours after a delivery notice, a silent buyer releases the escrow.
+      const market = await releaseDueMarketOrders(env, 50);
       const audit = await auditLedger(env, 10);
       if (!audit.balanced) console.error('LEDGER IMBALANCE', JSON.stringify(audit.imbalanced));
-      console.log('cron done', new Date(event.scheduledTime || Date.now()).toISOString(), JSON.stringify({ transactions: audit.transactions }));
+      console.log('cron done', new Date(event.scheduledTime || Date.now()).toISOString(), JSON.stringify({ transactions: audit.transactions, market_released: market.released }));
     })());
   },
 } satisfies ExportedHandler<Env>;

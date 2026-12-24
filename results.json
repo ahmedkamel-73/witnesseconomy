@@ -1,0 +1,925 @@
+{
+  "rows": [
+    {
+      "group": "schema",
+      "name": "schema.sql applies with no error",
+      "call": "d1 exec",
+      "status": "OK",
+      "result": "PASS",
+      "note": "37 tables"
+    },
+    {
+      "group": "schema",
+      "name": "daily_claims exists",
+      "call": "d1",
+      "status": "-",
+      "result": "PASS",
+      "note": ""
+    },
+    {
+      "group": "schema",
+      "name": "dev_pool + ad_networks exist",
+      "call": "d1",
+      "status": "-",
+      "result": "PASS",
+      "note": ""
+    },
+    {
+      "group": "schema",
+      "name": "ledger tables exist",
+      "call": "d1",
+      "status": "-",
+      "result": "PASS",
+      "note": ""
+    },
+    {
+      "group": "auth",
+      "name": "register user1",
+      "call": "POST /api/auth/register",
+      "status": 200,
+      "result": "PASS",
+      "note": "id=1 admin=true"
+    },
+    {
+      "group": "auth",
+      "name": "register user2",
+      "call": "POST /api/auth/register",
+      "status": 200,
+      "result": "PASS",
+      "note": "id=2 admin=false"
+    },
+    {
+      "group": "auth",
+      "name": "register user3",
+      "call": "POST /api/auth/register",
+      "status": 200,
+      "result": "PASS",
+      "note": "id=3 admin=false"
+    },
+    {
+      "group": "auth",
+      "name": "register user4",
+      "call": "POST /api/auth/register",
+      "status": 200,
+      "result": "PASS",
+      "note": "id=4 admin=false"
+    },
+    {
+      "group": "auth",
+      "name": "first account is admin (BOOTSTRAP_ADMIN=true)",
+      "call": "register",
+      "status": "200",
+      "result": "PASS",
+      "note": "user1 role check below"
+    },
+    {
+      "group": "auth",
+      "name": "verify email user1",
+      "call": "POST /api/auth/verify-email",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "auth",
+      "name": "verify email user2",
+      "call": "POST /api/auth/verify-email",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "auth",
+      "name": "verify email user3",
+      "call": "POST /api/auth/verify-email",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "auth",
+      "name": "verify email user4",
+      "call": "POST /api/auth/verify-email",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "auth",
+      "name": "login user1",
+      "call": "POST /api/auth/login",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok role=superadmin"
+    },
+    {
+      "group": "auth",
+      "name": "login user2",
+      "call": "POST /api/auth/login",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok role=user"
+    },
+    {
+      "group": "auth",
+      "name": "login user3",
+      "call": "POST /api/auth/login",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok role=user"
+    },
+    {
+      "group": "auth",
+      "name": "login user4",
+      "call": "POST /api/auth/login",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok role=user"
+    },
+    {
+      "group": "auth",
+      "name": "wrong password rejected",
+      "call": "POST /api/auth/login",
+      "status": 401,
+      "result": "PASS",
+      "note": "اسم المستخدم أو كلمة المرور غير صحيحة."
+    },
+    {
+      "group": "auth",
+      "name": "me returns own account",
+      "call": "GET /api/auth/me",
+      "status": 200,
+      "result": "PASS",
+      "note": "id=2"
+    },
+    {
+      "group": "auth",
+      "name": "forgot-password answers without leaking",
+      "call": "POST /api/auth/forgot-password",
+      "status": 200,
+      "result": "PASS",
+      "note": "If the address exists, a code was sent"
+    },
+    {
+      "group": "auth",
+      "name": "reset with a wrong code is rejected",
+      "call": "POST /api/auth/reset-password",
+      "status": 400,
+      "result": "PASS",
+      "note": "Invalid code"
+    },
+    {
+      "group": "auth",
+      "name": "logout kills the session",
+      "call": "POST /api/auth/logout",
+      "status": 200,
+      "result": "PASS",
+      "note": "reuse=401"
+    },
+    {
+      "group": "security",
+      "name": "notifications need a session",
+      "call": "GET /api/notifications",
+      "status": 401,
+      "result": "PASS",
+      "note": "Unauthorized"
+    },
+    {
+      "group": "security",
+      "name": "made-up token rejected",
+      "call": "GET /api/notifications",
+      "status": 401,
+      "result": "PASS",
+      "note": "Unauthorized"
+    },
+    {
+      "group": "security",
+      "name": "real token reads own data only",
+      "call": "GET /api/notifications",
+      "status": 200,
+      "result": "PASS",
+      "note": "count=0"
+    },
+    {
+      "group": "security",
+      "name": "old balance leak gone",
+      "call": "GET /api/economy/balance?userId=1",
+      "status": 401,
+      "result": "PASS",
+      "note": "status 401"
+    },
+    {
+      "group": "security",
+      "name": "normal user blocked from admin",
+      "call": "GET /api/admin/users",
+      "status": 403,
+      "result": "PASS",
+      "note": "هذه الصفحة لحساب الإدارة فقط."
+    },
+    {
+      "group": "security",
+      "name": "notifications are per user",
+      "call": "GET /api/notifications",
+      "status": 200,
+      "result": "PASS",
+      "note": "user2 sees 0"
+    },
+    {
+      "group": "security",
+      "name": "admin without 2FA blocked",
+      "call": "GET /api/admin/users",
+      "status": 403,
+      "result": "PASS",
+      "note": "ADMIN_2FA_REQUIRED"
+    },
+    {
+      "group": "kyc",
+      "name": "junk phone rejected",
+      "call": "POST /api/kyc/level1/start",
+      "status": 400,
+      "result": "PASS",
+      "note": "Enter a valid phone number, digits only with optional +"
+    },
+    {
+      "group": "kyc",
+      "name": "start phone verification",
+      "call": "POST /api/kyc/level1/start",
+      "status": 200,
+      "result": "PASS",
+      "note": "sent"
+    },
+    {
+      "group": "kyc",
+      "name": "wrong phone code rejected",
+      "call": "POST /api/kyc/level1/verify",
+      "status": 400,
+      "result": "PASS",
+      "note": "Invalid code"
+    },
+    {
+      "group": "kyc",
+      "name": "phone verified, no lump-sum reward (paid in installments)",
+      "call": "POST /api/kyc/level1/verify",
+      "status": 200,
+      "result": "PASS",
+      "note": "reward=0 balance=0"
+    },
+    {
+      "group": "kyc",
+      "name": "same phone on a second account rejected",
+      "call": "POST /api/kyc/level1/start",
+      "status": 409,
+      "result": "PASS",
+      "note": "This phone number is already used by another account"
+    },
+    {
+      "group": "kyc",
+      "name": "second user verifies their own phone",
+      "call": "POST /api/kyc/level1/verify",
+      "status": 200,
+      "result": "PASS",
+      "note": "reward=0"
+    },
+    {
+      "group": "kyc",
+      "name": "level 2 upload (encrypted)",
+      "call": "POST /api/kyc/level2/upload",
+      "status": 200,
+      "result": "PASS",
+      "note": "kyc/2/1798131611883_id.png"
+    },
+    {
+      "group": "kyc",
+      "name": "html upload rejected",
+      "call": "POST /api/kyc/level2/upload",
+      "status": 400,
+      "result": "PASS",
+      "note": "Invalid file type"
+    },
+    {
+      "group": "kyc",
+      "name": "cannot read another user KYC",
+      "call": "GET /api/kyc/level2?userId=1",
+      "status": 403,
+      "result": "PASS",
+      "note": "Forbidden"
+    },
+    {
+      "group": "daily",
+      "name": "start timer",
+      "call": "POST /api/economy/daily-reward/start",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "daily",
+      "name": "claim 2 MSC daily reward",
+      "call": "POST /api/economy/daily-reward",
+      "status": 200,
+      "result": "PASS",
+      "note": "reward=2 balance=2"
+    },
+    {
+      "group": "daily",
+      "name": "second claim same day blocked",
+      "call": "POST /api/economy/daily-reward",
+      "status": 400,
+      "result": "PASS",
+      "note": "Already claimed today"
+    },
+    {
+      "group": "daily",
+      "name": "one claim row for the day",
+      "call": "d1 daily_claims",
+      "status": "-",
+      "result": "PASS",
+      "note": "rows=1"
+    },
+    {
+      "group": "daily",
+      "name": "claim without session blocked",
+      "call": "POST /api/economy/daily-reward",
+      "status": 401,
+      "result": "PASS",
+      "note": "Auth required"
+    },
+    {
+      "group": "staking",
+      "name": "stake 100 moves MSC to the stake pool",
+      "call": "POST /api/staking/stake",
+      "status": 200,
+      "result": "PASS",
+      "note": "balance 202->102, pool=100"
+    },
+    {
+      "group": "staking",
+      "name": "below minimum rejected",
+      "call": "POST /api/staking/stake",
+      "status": 400,
+      "result": "PASS",
+      "note": "Min 30"
+    },
+    {
+      "group": "staking",
+      "name": "unstake before unlock rejected",
+      "call": "POST /api/staking/unstake",
+      "status": 400,
+      "result": "PASS",
+      "note": "Still locked"
+    },
+    {
+      "group": "staking",
+      "name": "unstake returns the principal, no yield",
+      "call": "POST /api/staking/unstake",
+      "status": 200,
+      "result": "PASS",
+      "note": "reward=0 balance=202"
+    },
+    {
+      "group": "staking",
+      "name": "unstake twice rejected",
+      "call": "POST /api/staking/unstake",
+      "status": 400,
+      "result": "PASS",
+      "note": "Not active"
+    },
+    {
+      "group": "p2p",
+      "name": "sell offer locks MSC in escrow",
+      "call": "POST /api/p2p/offers/create",
+      "status": 200,
+      "result": "PASS",
+      "note": "seller balance=400 escrow=100"
+    },
+    {
+      "group": "p2p",
+      "name": "same idempotency key returns the same offer",
+      "call": "POST /api/p2p/offers/create",
+      "status": 200,
+      "result": "PASS",
+      "note": "offerId=1"
+    },
+    {
+      "group": "p2p",
+      "name": "negative amount rejected with 400",
+      "call": "POST /api/p2p/offers/create",
+      "status": 400,
+      "result": "PASS",
+      "note": "Amount must be positive"
+    },
+    {
+      "group": "p2p",
+      "name": "cannot offer more than the free balance",
+      "call": "POST /api/p2p/offers/create",
+      "status": 400,
+      "result": "PASS",
+      "note": "Insufficient MSC"
+    },
+    {
+      "group": "p2p",
+      "name": "KYC level 1 required to open an offer",
+      "call": "POST /api/p2p/offers/create",
+      "status": 403,
+      "result": "PASS",
+      "note": "KYC Level 1 required - verify your phone first"
+    },
+    {
+      "group": "p2p",
+      "name": "admin is exempt from the KYC gate",
+      "call": "POST /api/p2p/offers/create",
+      "status": 400,
+      "result": "PASS",
+      "note": "Insufficient MSC"
+    },
+    {
+      "group": "p2p",
+      "name": "offers list",
+      "call": "GET /api/p2p/offers",
+      "status": 200,
+      "result": "PASS",
+      "note": "count=1"
+    },
+    {
+      "group": "p2p",
+      "name": "buyer creates an order for 40 MSC",
+      "call": "POST /api/p2p/orders/create",
+      "status": 200,
+      "result": "PASS",
+      "note": "orderId=1 total=60"
+    },
+    {
+      "group": "p2p",
+      "name": "duplicate order key returns same order",
+      "call": "POST /api/p2p/orders/create",
+      "status": 200,
+      "result": "PASS",
+      "note": "orderId=1"
+    },
+    {
+      "group": "p2p",
+      "name": "order larger than the offer rejected",
+      "call": "POST /api/p2p/orders/create",
+      "status": 400,
+      "result": "PASS",
+      "note": "Exceeds offer remaining"
+    },
+    {
+      "group": "p2p",
+      "name": "cannot trade with yourself",
+      "call": "POST /api/p2p/orders/create",
+      "status": 400,
+      "result": "PASS",
+      "note": "Cannot trade with yourself"
+    },
+    {
+      "group": "p2p",
+      "name": "only the buyer confirms payment",
+      "call": "POST /api/p2p/orders/confirm-payment",
+      "status": 403,
+      "result": "PASS",
+      "note": "Only the buyer confirms payment"
+    },
+    {
+      "group": "p2p",
+      "name": "buyer confirms payment",
+      "call": "POST /api/p2p/orders/confirm-payment",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "p2p",
+      "name": "only the MSC seller releases",
+      "call": "POST /api/p2p/orders/release",
+      "status": 403,
+      "result": "PASS",
+      "note": "Only the MSC seller releases"
+    },
+    {
+      "group": "p2p",
+      "name": "release moves escrow to the buyer",
+      "call": "POST /api/p2p/orders/release",
+      "status": 200,
+      "result": "PASS",
+      "note": "buyer 202->242, seller 400->400"
+    },
+    {
+      "group": "p2p",
+      "name": "release twice rejected",
+      "call": "POST /api/p2p/orders/release",
+      "status": 400,
+      "result": "PASS",
+      "note": "Status completed"
+    },
+    {
+      "group": "p2p",
+      "name": "buy offer needs no MSC from the creator",
+      "call": "POST /api/p2p/offers/create",
+      "status": 200,
+      "result": "PASS",
+      "note": "held=0"
+    },
+    {
+      "group": "p2p",
+      "name": "taker of a buy offer locks MSC in escrow",
+      "call": "POST /api/p2p/orders/create",
+      "status": 200,
+      "result": "PASS",
+      "note": "escrow=70"
+    },
+    {
+      "group": "p2p",
+      "name": "buy offer completes: MSC goes to the creator",
+      "call": "POST /api/p2p/orders/release",
+      "status": 200,
+      "result": "PASS",
+      "note": "released=10"
+    },
+    {
+      "group": "p2p",
+      "name": "cancel returns the hold to the offer",
+      "call": "POST /api/p2p/orders/cancel",
+      "status": 200,
+      "result": "PASS",
+      "note": "escrow 60->50 (refund 10)"
+    },
+    {
+      "group": "tokens",
+      "name": "create token, fee burned",
+      "call": "POST /api/tokens/create",
+      "status": 200,
+      "result": "PASS",
+      "note": "fee=0.1 burned=0.1"
+    },
+    {
+      "group": "tokens",
+      "name": "creator receives the whole supply",
+      "call": "d1 token_balances",
+      "status": "-",
+      "result": "PASS",
+      "note": "creator balance=1000"
+    },
+    {
+      "group": "tokens",
+      "name": "absurd supply rejected",
+      "call": "POST /api/tokens/create",
+      "status": 400,
+      "result": "PASS",
+      "note": "Max supply 300000000"
+    },
+    {
+      "group": "tokens",
+      "name": "failed write returns the fee",
+      "call": "POST /api/tokens/create",
+      "status": 409,
+      "result": "PASS",
+      "note": "before=251.9 after=251.9 status=409"
+    },
+    {
+      "group": "tokens",
+      "name": "transfer to another user",
+      "call": "POST /api/tokens/transfer",
+      "status": 200,
+      "result": "PASS",
+      "note": "recipient=100"
+    },
+    {
+      "group": "admin",
+      "name": "2FA setup returns a secret",
+      "call": "POST /api/admin/2fa/setup",
+      "status": 200,
+      "result": "PASS",
+      "note": "secret issued"
+    },
+    {
+      "group": "admin",
+      "name": "2FA verified with a real TOTP",
+      "call": "POST /api/admin/2fa/verify",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "wrong TOTP rejected",
+      "call": "POST /api/admin/2fa/verify",
+      "status": 400,
+      "result": "PASS",
+      "note": "الكود غير صحيح. تأكد من الساعة في جهازك وحاول مرة أخرى."
+    },
+    {
+      "group": "admin",
+      "name": "stats",
+      "call": "GET /api/admin/stats",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "ledger/check",
+      "call": "GET /api/admin/ledger/check",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "users",
+      "call": "GET /api/admin/users",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "audit-logs",
+      "call": "GET /api/admin/audit-logs",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "ad-networks",
+      "call": "GET /api/admin/ad-networks",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "ad-networks/activate",
+      "call": "POST /api/admin/ad-networks/activate",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "dev-pool",
+      "call": "GET /api/admin/dev-pool",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "dev-pool/fund",
+      "call": "POST /api/admin/dev-pool/fund",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "dev-pool/withdraw",
+      "call": "POST /api/admin/dev-pool/withdraw",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "kyc/pending",
+      "call": "GET /api/admin/kyc/pending",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "kyc/approve",
+      "call": "POST /api/admin/kyc/approve",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "backup",
+      "call": "GET /api/admin/backup",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "users/promote",
+      "call": "POST /api/admin/users/promote",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "disputes/list",
+      "call": "GET /api/admin/disputes/list",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "admin",
+      "name": "ledger balances (all entries sum to zero)",
+      "call": "GET /api/admin/ledger/check",
+      "status": 200,
+      "result": "PASS",
+      "note": "transactions=12 imbalanced=0"
+    },
+    {
+      "group": "disputes",
+      "name": "buyer opens a dispute",
+      "call": "POST /api/disputes/create",
+      "status": 200,
+      "result": "PASS",
+      "note": "disputeId=1"
+    },
+    {
+      "group": "disputes",
+      "name": "party cannot vote on own case",
+      "call": "POST /api/disputes/vote",
+      "status": 403,
+      "result": "PASS",
+      "note": "Cannot vote on your own dispute"
+    },
+    {
+      "group": "disputes",
+      "name": "witness votes",
+      "call": "POST /api/disputes/vote",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "disputes",
+      "name": "party posts a message on the dispute",
+      "call": "POST /api/disputes/message",
+      "status": 200,
+      "result": "PASS",
+      "note": "messages=1"
+    },
+    {
+      "group": "disputes",
+      "name": "witness can reply too",
+      "call": "POST /api/disputes/message",
+      "status": 200,
+      "result": "PASS",
+      "note": "ok"
+    },
+    {
+      "group": "disputes",
+      "name": "outsider cannot post on the dispute",
+      "call": "POST /api/disputes/message",
+      "status": 403,
+      "result": "PASS",
+      "note": "Forbidden"
+    },
+    {
+      "group": "disputes",
+      "name": "admin resolves to the buyer",
+      "call": "POST /api/admin/disputes/resolve",
+      "status": 200,
+      "result": "PASS",
+      "note": "paid_to=undefined"
+    },
+    {
+      "group": "disputes",
+      "name": "closed dispute refuses new messages",
+      "call": "POST /api/disputes/message",
+      "status": 400,
+      "result": "PASS",
+      "note": "This dispute is closed"
+    },
+    {
+      "group": "disputes",
+      "name": "order closed after resolution",
+      "call": "d1 p2p_orders",
+      "status": "-",
+      "result": "PASS",
+      "note": "status=completed"
+    },
+    {
+      "group": "telegram",
+      "name": "link telegram to the signed-in account",
+      "call": "POST /api/telegram/verify",
+      "status": 200,
+      "result": "PASS",
+      "note": "telegram_id=777001 @ahmed_tg"
+    },
+    {
+      "group": "telegram",
+      "name": "linking twice is idempotent",
+      "call": "POST /api/telegram/verify",
+      "status": 200,
+      "result": "PASS",
+      "note": "{\"success\":true,\"linked\":true,\"already\":true,\"user\":{\"id\":2,\"username\":\"user2\",\"telegram_id\":777001}}"
+    },
+    {
+      "group": "telegram",
+      "name": "same telegram cannot link to a second account",
+      "call": "POST /api/telegram/verify",
+      "status": 409,
+      "result": "PASS",
+      "note": "This Telegram account is already linked to another user"
+    },
+    {
+      "group": "telegram",
+      "name": "telegram sign-in opens a real session",
+      "call": "POST /api/telegram/verify",
+      "status": 200,
+      "result": "PASS",
+      "note": "session user=2"
+    },
+    {
+      "group": "telegram",
+      "name": "forged initData rejected",
+      "call": "POST /api/telegram/verify",
+      "status": 401,
+      "result": "PASS",
+      "note": "Expired (24h)"
+    },
+    {
+      "group": "telegram",
+      "name": "unknown telegram cannot sign in",
+      "call": "POST /api/telegram/verify",
+      "status": 404,
+      "result": "PASS",
+      "note": "No account is linked to this Telegram. Sign in on the site and link it from your profile first."
+    },
+    {
+      "group": "telegram",
+      "name": "admin account cannot sign in with telegram",
+      "call": "POST /api/telegram/verify",
+      "status": 403,
+      "result": "PASS",
+      "note": "Admin accounts must sign in with a password and 2FA"
+    },
+    {
+      "group": "errors",
+      "name": "a failing request returns 500",
+      "call": "POST /api/p2p/offers/create",
+      "status": 500,
+      "result": "PASS",
+      "note": "Offer failed"
+    },
+    {
+      "group": "errors",
+      "name": "server error is recorded for the admin",
+      "call": "GET /api/admin/errors",
+      "status": 200,
+      "result": "PASS",
+      "note": "rows=1 latest=/api/p2p/offers/create HTTP 500 POST /api/p2p/offers/create"
+    },
+    {
+      "group": "cron",
+      "name": "worker exports scheduled()",
+      "call": "triggers.crons",
+      "status": "-",
+      "result": "PASS",
+      "note": "present"
+    },
+    {
+      "group": "cron",
+      "name": "scheduled run completes",
+      "call": "scheduled()",
+      "status": "-",
+      "result": "PASS",
+      "note": "backup + cleanup + ledger audit ran"
+    },
+    {
+      "group": "supply",
+      "name": "supply endpoint matches user balances",
+      "call": "GET /api/economy/supply",
+      "status": 200,
+      "result": "PASS",
+      "note": "circulating=661.9 users=661.9 minted=300000700 burned=0.1 escrow=50"
+    },
+    {
+      "group": "supply",
+      "name": "no imbalanced transaction after the whole run",
+      "call": "GET /api/admin/ledger/check",
+      "status": 200,
+      "result": "PASS",
+      "note": "14 transactions"
+    },
+    {
+      "group": "durable",
+      "name": "DO rejects missing token",
+      "call": "WS /websocket",
+      "status": 401,
+      "result": "PASS",
+      "note": ""
+    },
+    {
+      "group": "durable",
+      "name": "DO accepts an order participant",
+      "call": "WS /websocket",
+      "status": 101,
+      "result": "PASS",
+      "note": ""
+    }
+  ],
+  "schemaErr": ""
+}

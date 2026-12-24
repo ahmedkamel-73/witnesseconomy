@@ -1,6 +1,6 @@
 {
   "name": "witness-economy",
-  "version": "9.9.6",
+  "version": "9.9.7",
   "type": "module",
   "private": true,
   "dependencies": {
@@ -21,7 +21,8 @@
     "test:integration": "esbuild src/index.ts --bundle --format=esm --platform=neutral --outfile=dist/worker.js --log-level=error && node tests/harness.mjs",
     "test:e2e": "node tests/e2e.mjs && node tests/e2e-admin.mjs",
     "db:local": "wrangler d1 execute witness-economy-db --local --file=src/db/schema.sql",
-    "db:remote": "wrangler d1 execute witness-economy-db --remote --file=src/db/schema.sql"
+    "db:remote": "wrangler d1 execute witness-economy-db --remote --file=src/db/schema.sql",
+    "test:integration:market": "esbuild src/index.ts --bundle --format=esm --platform=neutral --outfile=dist/worker.js --log-level=error && node tests/market-e2e.mjs"
   },
   "engines": {
     "node": ">=20"
