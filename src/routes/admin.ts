@@ -125,10 +125,13 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
     try { await env.DB.prepare('DELETE FROM transactions').run(); } catch {}
     const del = await env.DB.prepare('DELETE FROM users WHERE id<>?').bind(keepUser).run();
     cleared.users = Number((del as any).meta?.changes || 0);
+    const keptBefore = (await env.DB.prepare('SELECT balance FROM users WHERE id=?').bind(keepUser).first()) as any;
+    const keptBalance = round6(num(keptBefore?.balance));
     await env.DB.prepare('UPDATE users SET balance=0').run();
     for (const [uid, amt] of Object.entries(userGenesis)) {
       await env.DB.prepare('UPDATE users SET balance=? WHERE id=?').bind(amt, Number(uid)).run();
     }
+    if (keptBalance > 0) await env.DB.prepare('UPDATE users SET balance=? WHERE id=?').bind(keptBalance, keepUser).run();
     for (const [acc, amt] of Object.entries(systemGenesis)) {
       await env.DB.prepare('UPDATE system_accounts SET balance=? WHERE code=?').bind(amt, acc).run();
     }
@@ -138,6 +141,10 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
     for (const e of gentries) {
       await env.DB.prepare('INSERT INTO ledger_entries (tx_id, user_id, account, delta) VALUES (?,?,?,?)')
         .bind(txId, e.user_id || null, String(e.account), Number(e.delta || 0)).run();
+    }
+    if (keptBalance > 0) {
+      await env.DB.prepare('INSERT INTO ledger_entries (tx_id, user_id, account, delta) VALUES (?,?,?,?)').bind(txId, null, 'mint', -keptBalance).run();
+      await env.DB.prepare('INSERT INTO ledger_entries (tx_id, user_id, account, delta) VALUES (?,?,?,?)').bind(txId, keepUser, 'user', keptBalance).run();
     }
     const audit = await auditLedger(env, 5);
     await auditAdmin(env, session, ip, 'ADMIN_TEST_DATA_RESET', { cleared, kept_user: keepUser, txId, balanced: audit.balanced }, 'critical');
