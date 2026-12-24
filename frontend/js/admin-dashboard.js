@@ -68,6 +68,7 @@
       `الباقي للسك: <b>${fmt(s.remaining_to_mint)}</b> MSC`,
       `المتداول: ${fmt(s.circulating)} · الضمان: ${fmt(s.escrow)} · الستاكينج: ${fmt(s.stake_pool)}`,
       `المحرق: ${fmt(s.burned)} · صندوق التطوير: ${fmt(s.dev_pool)}`,
+      `صندوق الشهود: ${fmt(s.witnesses_pool)} · صندوق الاحتياطي: ${fmt(s.reserve_pool)}`,
       s.remaining_to_mint > 0 ? '<span style="color:var(--gold)">التأسيس لسه ما اتنفذش: السبلاي هيتسك مرة واحدة بتوزيع متفق عليه.</span>' : '<span style="color:var(--gold)">السبلاي مكتمل: 300 مليون مسكوكة مرة واحدة، مفيش سك جديد.</span>',
     ].join('<br>');
     const l = await WE.api('/api/admin/ledger/check');

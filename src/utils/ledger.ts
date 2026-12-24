@@ -9,7 +9,9 @@ export type SystemCode =
   | 'stake_pool'
   | 'dev_pool'
   | 'platform_treasury'
-  | 'rewards_pool';
+  | 'rewards_pool'
+  | 'witnesses_pool'
+  | 'reserve_pool';
 
 export type Entry = {
   userId?: number | null;
@@ -19,10 +21,10 @@ export type Entry = {
 
 export const SUPPLY_CAP = 300000000;
 // Accounts the app needs beyond the ones the first schema shipped with.
-export const EXTRA_SYSTEM_ACCOUNTS: SystemCode[] = ['platform_treasury', 'rewards_pool'];
+export const EXTRA_SYSTEM_ACCOUNTS: SystemCode[] = ['platform_treasury', 'rewards_pool', 'witnesses_pool', 'reserve_pool'];
 // Counter accounts that can never be overdrawn. `mint` mirrors the minted supply (it is
 // negative by design) and `burn` only ever grows, so neither is checked here.
-const NO_OVERDRAFT: SystemCode[] = ['escrow', 'stake_pool', 'dev_pool', 'platform_treasury', 'rewards_pool'];
+const NO_OVERDRAFT: SystemCode[] = ['escrow', 'stake_pool', 'dev_pool', 'platform_treasury', 'rewards_pool', 'witnesses_pool', 'reserve_pool'];
 
 export function round6(n: number): number {
   return Math.round((n + Number.EPSILON) * 1e6) / 1e6;
@@ -118,6 +120,8 @@ export async function supply(env: any) {
     dev_pool: round6(map['dev_pool'] || 0),
     treasury: round6(map['platform_treasury'] || 0),
     rewards_pool: round6(map['rewards_pool'] || 0),
+    witnesses_pool: round6(map['witnesses_pool'] || 0),
+    reserve_pool: round6(map['reserve_pool'] || 0),
     stake_pool: round6(map['stake_pool'] || 0),
     cap: SUPPLY_CAP,
     remaining_to_mint: round6(SUPPLY_CAP - minted),
@@ -136,7 +140,7 @@ export async function auditLedger(env: any, limit = 50) {
   const count = (await env.DB.prepare('SELECT COUNT(*) AS c FROM transactions').first()) as any;
   const entries = (await env.DB.prepare('SELECT COUNT(*) AS c FROM ledger_entries').first()) as any;
   const sup = await supply(env);
-  const systemTotal = round6(sup.circulating + sup.burned + sup.escrow + sup.dev_pool + sup.treasury + sup.rewards_pool + sup.stake_pool);
+  const systemTotal = round6(sup.circulating + sup.burned + sup.escrow + sup.dev_pool + sup.treasury + sup.rewards_pool + sup.stake_pool + sup.witnesses_pool + sup.reserve_pool);
   const diff = round6(systemTotal - sup.minted);
   return {
     transactions: count?.c || 0,

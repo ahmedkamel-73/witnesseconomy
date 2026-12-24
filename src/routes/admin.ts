@@ -4,9 +4,9 @@ import { postTx, auditLedger, supply, round6, ensureSystemAccounts, SUPPLY_CAP }
 import { listErrors } from '../utils/errors';
 
 const MSC_MAX_WALLET = 300000;
-const POOL_ACCOUNTS = ['dev_pool', 'rewards_pool', 'stake_pool', 'escrow'];
+const POOL_ACCOUNTS = ['dev_pool', 'rewards_pool', 'witnesses_pool', 'reserve_pool', 'stake_pool', 'escrow'];
 // Genesis may fill the treasury itself, so it accepts one account more.
-const GENESIS_TARGETS = ['platform_treasury', 'dev_pool', 'rewards_pool', 'stake_pool', 'escrow'];
+const GENESIS_TARGETS = ['platform_treasury', 'dev_pool', 'rewards_pool', 'witnesses_pool', 'reserve_pool', 'stake_pool', 'escrow'];
 
 function json(body: any, status = 200) {
   return Response.json(body, { status });
@@ -125,6 +125,7 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
       pending_kyc: num((pendingKyc.results[0] as any).c),
       circulating: sup.circulating, minted: sup.minted, burned: sup.burned, escrow: sup.escrow,
       treasury: sup.treasury, rewards_pool: sup.rewards_pool, dev_pool: sup.dev_pool, stake_pool: sup.stake_pool,
+      witnesses_pool: sup.witnesses_pool, reserve_pool: sup.reserve_pool,
       max_supply: sup.cap, remaining_to_mint: sup.remaining_to_mint,
       ledger_balanced: audit.balanced && audit.supply.matches,
       version: '9.9.2',
