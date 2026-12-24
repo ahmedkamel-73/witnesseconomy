@@ -216,6 +216,11 @@
 
   function start() {
     trimLogo();
+    // a few pages still carry a static admin link in the header; it is for
+    // superadmins only, and authNav puts it back when the server says so
+    document.querySelectorAll('.header .nav a[href$="admin.html"]').forEach((a) => {
+      a.style.display = 'none';
+    });
     authGate();
     buildDrawer();
     coinNav();
