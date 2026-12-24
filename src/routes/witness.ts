@@ -377,9 +377,23 @@ export async function handleWitness(request: Request, env: any): Promise<Respons
       txId = r.txId;
     } catch (e: any) { return json({ error: String(e?.message || 'Operation failed') }, 400); }
 
-    const ins = await env.DB.prepare(
-      'INSERT INTO transfers (ref, from_id, to_id, amount, gas_fee, note, status, expires_at) VALUES (?,?,?,?,?,?,?,?)'
-    ).bind(ref, me, to, amount, GAS_FEE, note, 'pending', exp.d).run();
+    let ins: any;
+    try {
+      ins = await env.DB.prepare(
+        'INSERT INTO transfers (ref, from_id, to_id, amount, gas_fee, note, status, expires_at) VALUES (?,?,?,?,?,?,?,?)'
+      ).bind(ref, me, to, amount, GAS_FEE, note, 'pending', exp.d).run();
+    } catch (e) {
+      // The hold was already posted: put it back so no money sits in escrow
+      // without an operation behind it.
+      try {
+        await postTx(env, {
+          kind: 'transfer_hold_reversed', actorId: me, refType: 'transfer', refId: null,
+          note: `operation ${ref}: could not be recorded, hold returned`,
+          entries: [{ userId: me, delta: total }, { account: 'escrow', delta: -amount }, { account: 'burn', delta: -GAS_FEE }],
+        });
+      } catch (e2) { console.error('hold reversal failed', e2); }
+      return json({ error: 'Could not create the operation', message_ar: 'تعذر إنشاء العملية، ولم يُخصم أي مبلغ. حاول مرة أخرى.' }, 500);
+    }
     await env.DB.prepare('INSERT INTO audit_logs (user_id,action,ip,details) VALUES (?,?,?,?)')
       .bind(me, 'transfer_created', ip, JSON.stringify({ transferId: ins.meta.last_row_id, ref, to, amount, gas: GAS_FEE, txId })).run();
     const installment = await paySignupInstallment(env, me, 'witnessed operation');

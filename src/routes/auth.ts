@@ -172,7 +172,12 @@ export async function handleAuth(request: Request, env: any): Promise<Response> 
   }
 
   if (path.endsWith('/logout') && request.method === 'POST') {
-    if (token) await env.SESSION_KV.delete(token);
+    // The session lives in D1 now, so signing out has to delete it there too:
+    // clearing only the KV cache would leave the token valid for a week.
+    if (token) {
+      try { await env.SESSION_KV.delete(token); } catch (e) { console.error('logout kv', e); }
+      try { await env.DB.prepare('DELETE FROM sessions WHERE token=?').bind(token).run(); } catch (e) { console.error('logout d1', e); }
+    }
     return json({ success: true });
   }
 
