@@ -37,6 +37,7 @@
       <button class="tab" data-tab="disputes">النزاعات</button>
       <button class="tab" data-tab="tx">سجل الحركات</button>
       <button class="tab" data-tab="errors">الأخطاء</button>
+      <button class="tab" data-tab="witness">الشهود</button>
       <button class="tab" data-tab="audit">سجل العمليات</button>
     </div>
 
@@ -146,6 +147,30 @@
         <h3>أخطاء السيرفر</h3>
         <div class="filters"><span class="hint" id="err-24h"></span><button class="btn" id="err-refresh">تحديث</button></div>
         <div class="table-wrap"><table class="tbl" id="errors-tbl"></table></div>
+      </div>
+    </section>
+
+    <!-- witness model -->
+    <section class="pane" id="pane-witness">
+      <div class="card">
+        <h3>العمليات</h3>
+        <div class="filters">
+          <select id="w-status"><option value="">الكل</option><option value="pending">معلّقة</option><option value="attested">مُثبتة</option><option value="reversed">مرتجعة</option><option value="expired">منتهية</option></select>
+          <button class="btn" id="w-refresh">تحديث</button>
+        </div>
+        <div class="table-wrap"><table class="tbl" id="w-tbl"></table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>الشهادات</h3>
+        <div class="table-wrap"><table class="tbl" id="att-tbl"></table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>عقوبات الشهود</h3>
+        <div class="table-wrap"><table class="tbl" id="pen-tbl"></table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>حجوزات الشهود</h3>
+        <div class="table-wrap"><table class="tbl" id="hold-tbl"></table></div>
       </div>
     </section>
 

@@ -336,10 +336,62 @@
     table($('audit-tbl'), ['التاريخ', 'المستخدم', 'العملية', 'التفاصيل', 'IP', 'الخطورة'], rows);
   }
 
+  // ---------- witness model ----------
+  async function loadWitness() {
+    const st = $('w-status').value;
+    const r = await WE.api('/api/admin/transfers?status=' + encodeURIComponent(st));
+    if (r.ok) {
+      const rows = (r.data.transfers || []).map((t) => `<tr>
+        <td>${int(t.id)}</td>
+        <td>${esc(t.from_name || t.from_id)} ← ${esc(t.to_name || t.to_id)}</td>
+        <td class="num">${fmt(t.amount)}</td>
+        <td class="num">${fmt(t.gas_fee)}</td>
+        <td>${int(t.witnesses)}/3</td>
+        <td><span class="pill${t.status === 'attested' ? ' ok' : (t.status === 'reversed' || t.status === 'expired') ? ' bad' : ''}">${esc(t.status)}</span></td>
+        <td class="mono small">${esc((t.created_at || '').slice(0, 19))}</td>
+        <td class="mono small">${esc((t.expires_at || '').slice(0, 19))}</td>
+        <td class="num">${fmt(t.rewards_paid)}</td>
+      </tr>`);
+      table($('w-tbl'), ['#', 'من ← إلى', 'المبلغ', 'الغاز', 'الشهود', 'الحالة', 'أُنشئت', 'تنتهي', 'أجور مدفوعة'], rows);
+    }
+    const a = await WE.api('/api/admin/attestations?limit=50');
+    if (a.ok) {
+      const rows = (a.data.attestations || []).map((x) => `<tr>
+        <td>${int(x.transfer_id)}</td>
+        <td>${esc(x.witness || '')}</td>
+        <td><span class="pill${x.verdict === 'valid' ? ' ok' : ' bad'}">${esc(x.verdict)}</span></td>
+        <td>${x.agrees === 1 ? 'مع الأغلبية' : x.agrees === 0 ? 'خالف الأغلبية' : '—'}</td>
+        <td class="num">${fmt(x.reward)}</td>
+        <td class="mono small">${esc((x.created_at || '').slice(0, 19))}</td>
+      </tr>`);
+      table($('att-tbl'), ['العملية', 'الشاهد', 'الحكم', 'النتيجة', 'الأجر', 'الوقت'], rows);
+    }
+    const p = await WE.api('/api/admin/witness-penalties');
+    if (p.ok) {
+      const rows = (p.data.penalties || []).map((x) => `<tr>
+        <td>${esc(x.witness || x.witness_id)}</td>
+        <td>${int(x.transfer_id)}</td>
+        <td>${int(x.strike)}</td>
+        <td class="num">${fmt(x.amount)}</td>
+        <td>${esc(x.reason || '')}</td>
+        <td class="mono small">${esc((x.created_at || '').slice(0, 19))}</td>
+      </tr>`);
+      table($('pen-tbl'), ['الشاهد', 'العملية', 'الخصم رقم', 'المبلغ', 'السبب', 'الوقت'], rows);
+      const holds = (p.data.holds || []).map((h) => `<tr>
+        <td>${esc(h.username || h.user_id)}</td>
+        <td class="num">${fmt(h.amount)}</td>
+        <td>${int(h.strikes)}</td>
+        <td>${h.is_active ? '<span class="pill ok">شاهد</span>' : '<span class="pill bad">موقوف</span>'}</td>
+        <td class="mono small">${esc(h.frozen_until || '—')}</td>
+      </tr>`);
+      table($('hold-tbl'), ['الشاهد', 'الحجز', 'الخصومات', 'الحالة', 'مجمّد حتى'], holds);
+    }
+  }
+
   // ---------- tabs ----------
   const loaders = {
     overview: loadOverview, users: loadUsers, treasury: loadTreasury, market: loadMarket,
-    disputes: loadDisputes, tx: loadTx, errors: loadErrors, audit: loadAudit,
+    disputes: loadDisputes, tx: loadTx, errors: loadErrors, audit: loadAudit, witness: loadWitness,
   };
   function showTab(name) {
     document.querySelectorAll('#admin-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
@@ -384,5 +436,7 @@
   $('tx-search')?.addEventListener('click', loadTx);
   $('err-refresh')?.addEventListener('click', loadErrors);
   $('au-search')?.addEventListener('click', loadAudit);
+  $('w-refresh')?.addEventListener('click', loadWitness);
+  $('w-status')?.addEventListener('change', loadWitness);
   document.addEventListener('DOMContentLoaded', boot);
 })();

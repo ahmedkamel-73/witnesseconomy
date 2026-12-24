@@ -59,7 +59,8 @@ CREATE TABLE IF NOT EXISTS system_accounts (
 );
 INSERT OR IGNORE INTO system_accounts (code, balance) VALUES
   ('mint', 0), ('burn', 0), ('escrow', 0), ('stake_pool', 0), ('dev_pool', 0),
-  ('platform_treasury', 0), ('rewards_pool', 0);
+  ('platform_treasury', 0), ('rewards_pool', 0), ('witnesses_pool', 0),
+  ('reserve_pool', 0), ('witness_hold', 0);
 
 CREATE TABLE IF NOT EXISTS transactions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -341,3 +342,73 @@ CREATE TABLE IF NOT EXISTS ad_networks (
 );
 INSERT OR IGNORE INTO ad_networks (name, active) VALUES
   ('A-ADS',0), ('Monetag',0), ('Adsterra',0), ('PropellerAds',0), ('Custom',0);
+
+-- --- 9.9.3: witness model ------------------------------------------------
+-- An operation is held the moment it is created (money leaves the payer and
+-- sits in escrow), and it only settles when three witnesses attest it.
+CREATE TABLE IF NOT EXISTS transfers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ref TEXT NOT NULL UNIQUE,
+  from_id INTEGER NOT NULL,
+  to_id INTEGER NOT NULL,
+  amount REAL NOT NULL CHECK(amount > 0),
+  gas_fee REAL NOT NULL DEFAULT 0.001,
+  note TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','attested','reversed','expired')),
+  valid_votes INTEGER NOT NULL DEFAULT 0,
+  invalid_votes INTEGER NOT NULL DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME NOT NULL,
+  decided_at DATETIME,
+  FOREIGN KEY(from_id) REFERENCES users(id),
+  FOREIGN KEY(to_id) REFERENCES users(id)
+);
+CREATE INDEX IF NOT EXISTS idx_transfers_status ON transfers(status, expires_at);
+CREATE INDEX IF NOT EXISTS idx_transfers_from ON transfers(from_id);
+CREATE INDEX IF NOT EXISTS idx_transfers_to ON transfers(to_id);
+
+CREATE TABLE IF NOT EXISTS attestations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  transfer_id INTEGER NOT NULL,
+  witness_id INTEGER NOT NULL,
+  verdict TEXT NOT NULL CHECK(verdict IN ('valid','invalid')),
+  counted INTEGER NOT NULL DEFAULT 1,
+  agrees INTEGER,
+  reward REAL NOT NULL DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(transfer_id) REFERENCES transfers(id) ON DELETE CASCADE,
+  FOREIGN KEY(witness_id) REFERENCES users(id),
+  UNIQUE(transfer_id, witness_id)
+);
+CREATE INDEX IF NOT EXISTS idx_attestations_transfer ON attestations(transfer_id);
+CREATE INDEX IF NOT EXISTS idx_attestations_witness ON attestations(witness_id);
+
+CREATE TABLE IF NOT EXISTS witness_daily (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  witness_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  attestations INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(witness_id, day)
+);
+
+CREATE TABLE IF NOT EXISTS witness_holds (
+  user_id INTEGER PRIMARY KEY,
+  amount REAL NOT NULL DEFAULT 0,
+  strikes INTEGER NOT NULL DEFAULT 0,
+  frozen_until DATETIME,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS witness_penalties (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  witness_id INTEGER NOT NULL,
+  transfer_id INTEGER,
+  strike INTEGER NOT NULL,
+  amount REAL NOT NULL,
+  reason TEXT,
+  tx_id TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(witness_id) REFERENCES users(id)
+);
+CREATE INDEX IF NOT EXISTS idx_witness_penalties_witness ON witness_penalties(witness_id);

@@ -9,6 +9,7 @@ import { handleStaking } from './routes/staking';
 import { handleAdmin } from './routes/admin';
 import { handleBalance } from './routes/balance';
 import { handleDisputes } from './routes/disputes';
+import { handleWitness, expirePendingTransfers } from './routes/witness';
 import { listNotifications, listTransactions } from './routes/notifications';
 import { handleBackupCron, handleDailyRewardCleanup } from './cron/backup';
 import { auditLedger } from './utils/ledger';
@@ -56,7 +57,7 @@ app.use('*', async (c, next) => {
 
 app.get('/api/health', (c) => c.json({
   status: 'ok',
-  version: '9.9.2',
+  version: '9.9.3',
   msc: { maxTotal: 300000000, maxWallet: 300000, note: 'MSC only, fixed supply, minted once at genesis, admin exempt' },
   tokens: { fee: 0.1, burned: true, maxPerUser: 3, tiered: '45d/10H, 90d/50H' },
 }));
@@ -71,6 +72,8 @@ app.all('/api/staking/*', async (c) => handleStaking(c.req.raw, c.env));
 app.all('/api/balance*', async (c) => handleBalance(c.req.raw, c.env));
 app.all('/api/disputes/*', async (c) => handleDisputes(c.req.raw, c.env));
 app.all('/api/admin/*', async (c) => handleAdmin(c.req.raw, c.env));
+app.all('/api/witness/*', async (c) => handleWitness(c.req.raw, c.env));
+app.all('/api/transfers/*', async (c) => handleWitness(c.req.raw, c.env));
 app.get('/api/notifications', async (c) => listNotifications(c));
 app.get('/api/transactions', async (c) => listTransactions(c));
 app.get('*', async (c) => c.env.ASSETS.fetch(c.req.raw));
@@ -82,6 +85,7 @@ export default {
       await handleBackupCron(env);
       await handleDailyRewardCleanup(env);
       await pruneErrors(env);
+      await expirePendingTransfers(env, 100);
       const audit = await auditLedger(env, 10);
       if (!audit.balanced) console.error('LEDGER IMBALANCE', JSON.stringify(audit.imbalanced));
       console.log('cron done', new Date(event.scheduledTime || Date.now()).toISOString(), JSON.stringify({ transactions: audit.transactions }));

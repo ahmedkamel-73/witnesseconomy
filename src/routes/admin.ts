@@ -570,6 +570,47 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
     return json({ success: true, status });
   }
 
+  // ---------- witness operations ----------
+  if (path.endsWith('/transfers') && request.method === 'GET') {
+    const status = (url.searchParams.get('status') || '').trim();
+    const limit = Math.min(num(url.searchParams.get('limit') || 50) || 50, 200);
+    let where = ' WHERE 1=1';
+    const binds: any[] = [];
+    if (status) { where += ' AND t.status=?'; binds.push(status); }
+    const rows = await env.DB.prepare(
+      `SELECT t.*, uf.username AS from_name, ut.username AS to_name,
+              (SELECT COUNT(*) FROM attestations a WHERE a.transfer_id=t.id) AS witnesses,
+              (SELECT COALESCE(SUM(a.reward),0) FROM attestations a WHERE a.transfer_id=t.id) AS rewards_paid
+         FROM transfers t LEFT JOIN users uf ON uf.id=t.from_id LEFT JOIN users ut ON ut.id=t.to_id${where}
+        ORDER BY t.id DESC LIMIT ?`
+    ).bind(...binds, limit).all();
+    return json({ transfers: rows.results || [] });
+  }
+
+  if (path.endsWith('/attestations') && request.method === 'GET') {
+    const limit = Math.min(num(url.searchParams.get('limit') || 50) || 50, 200);
+    const rows = await env.DB.prepare(
+      `SELECT a.id, a.transfer_id, a.verdict, a.agrees, a.reward, a.created_at,
+              u.username AS witness, t.ref, t.amount, t.status AS transfer_status
+         FROM attestations a LEFT JOIN users u ON u.id=a.witness_id
+         LEFT JOIN transfers t ON t.id=a.transfer_id
+        ORDER BY a.id DESC LIMIT ?`
+    ).bind(limit).all();
+    return json({ attestations: rows.results || [] });
+  }
+
+  if (path.endsWith('/witness-penalties') && request.method === 'GET') {
+    const rows = await env.DB.prepare(
+      `SELECT p.*, u.username AS witness FROM witness_penalties p LEFT JOIN users u ON u.id=p.witness_id ORDER BY p.id DESC LIMIT 100`
+    ).all();
+    const holds = await env.DB.prepare(
+      `SELECT h.user_id, h.amount, h.strikes, h.frozen_until, u.username, w.is_active
+         FROM witness_holds h LEFT JOIN users u ON u.id=h.user_id LEFT JOIN witnesses w ON w.user_id=h.user_id
+        ORDER BY h.amount DESC LIMIT 100`
+    ).all();
+    return json({ penalties: rows.results || [], holds: holds.results || [] });
+  }
+
   // ---------- dev pool: funded from the treasury, never minted ----------
   if (path.endsWith('/dev-pool') && request.method === 'GET') {
     const acc = await env.DB.prepare("SELECT balance FROM system_accounts WHERE code='dev_pool'").first() as any;
