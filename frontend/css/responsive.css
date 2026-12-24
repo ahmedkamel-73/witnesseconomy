@@ -675,3 +675,67 @@ select.lang-select {
     min-width: 140px;
   }
 }
+/* ---- desktop header --------------------------------------------------- */
+/* the drawer rules above are not inside a media query, so above 861px the
+   header went back to a hamburger with no visible links. Restore the inline
+   row here and keep the drawer for phones only. */
+@media (min-width: 861px) {
+  .js-ui .nav-toggle {
+    display: none;
+  }
+  .js-ui .header .nav {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+    transform: none;
+    z-index: auto;
+    animation: none;
+  }
+  .js-ui .header .nav.open {
+    display: flex;
+    animation: none;
+  }
+  .js-ui .nav-close {
+    display: none;
+  }
+  .js-ui .header .nav a,
+  .js-ui .header .nav .nav-auth-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0;
+    font-size: 14px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .js-ui .header .nav a:hover,
+  .js-ui .header .nav a.active,
+  .js-ui .header .nav .nav-auth-btn:hover {
+    background: none;
+    color: var(--gold);
+  }
+  .js-ui .header .nav a.nav-wallet {
+    margin-top: 0;
+    justify-content: flex-start;
+    background: none;
+    color: var(--muted);
+    font-weight: inherit;
+  }
+  .nav-scrim {
+    display: none;
+  }
+  body.nav-open {
+    overflow: visible;
+  }
+}
