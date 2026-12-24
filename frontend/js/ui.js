@@ -92,6 +92,77 @@
     });
   }
 
+  // Signed-in visitors should not see "login" and "register" in the menu.
+  // Everything here is presentation: the token already lives in localStorage.
+  function authNav() {
+    if (!nav) return;
+    nav.querySelectorAll('[data-auth-nav]').forEach((el) => el.remove());
+    const token = localStorage.getItem('session') || '';
+    const login = nav.querySelector('a[href$="login.html"]');
+    const register = nav.querySelector('a[href$="register.html"]');
+    if (!token) {
+      [login, register].forEach((a) => { if (a) a.style.removeProperty('display'); });
+      return;
+    }
+    [login, register].forEach((a) => { if (a) a.style.display = 'none'; });
+
+    // keep the account links above the language switcher, which i18n.js
+    // mounts into the same nav
+    // the language switcher is mounted by i18n.js, possibly after this runs,
+    // so the anchor is looked up again at every insert
+    const place = (el) => {
+      const sel = nav.querySelector('select');
+      let anchor = null;
+      if (sel) {
+        let up = sel;
+        while (up && up.parentElement !== nav) up = up.parentElement;
+        if (up && up.parentElement === nav) anchor = up;
+      }
+      if (anchor) nav.insertBefore(el, anchor);
+      else nav.appendChild(el);
+    };
+    const add = (tag, href, label) => {
+      const el = document.createElement(tag);
+      el.dataset.authNav = '1';
+      if (href) el.href = href;
+      el.textContent = label;
+      place(el);
+      return el;
+    };
+
+    add('a', '/settings.html', I18N.t('nav.account'));
+
+    const out = document.createElement('button');
+    out.type = 'button';
+    out.dataset.authNav = '1';
+    out.className = 'nav-auth-btn';
+    out.textContent = I18N.t('nav.logout');
+    out.addEventListener('click', (e) => {
+      e.preventDefault();
+      const t = localStorage.getItem('session');
+      const api = localStorage.getItem('API_URL') || '';
+      if (t) fetch(`${api}/api/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${t}` } }).catch(() => {});
+      localStorage.removeItem('session');
+      location.reload();
+    });
+    place(out);
+
+    // the admin entry only appears for an account the server calls a superadmin
+    const api = localStorage.getItem('API_URL') || '';
+    fetch(`${api}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((me) => {
+        if (!me) return;
+        const u = me.user || me;
+        const role = String(u.role || '').toLowerCase();
+        const flag = u.is_superadmin;
+        if (role === 'superadmin' || flag === 1 || flag === true || flag === '1') {
+          add('a', '/admin.html', I18N.t('nav.admin'));
+        }
+      })
+      .catch(() => {});
+  }
+
   function wrapTables(root) {
     (root || document).querySelectorAll('table').forEach((t) => {
       const parent = t.parentElement;
@@ -106,6 +177,7 @@
   function start() {
     trimLogo();
     buildDrawer();
+    authNav();
     wrapTables(document);
     // tables and cards rendered later by the page scripts get the same treatment
     let queued = false;
