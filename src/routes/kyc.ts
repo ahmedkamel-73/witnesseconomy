@@ -134,7 +134,7 @@ export async function handleKYC(request: Request, env: any): Promise<Response> {
       // Witnesses judge identity; tell them there is something to review.
       const { notifyWitnesses } = await import('./push');
       await notifyWitnesses(env, {
-        title: 'توثيق جديد محتاج شهود',
+        title: 'توثيق جديد بانتظار شهود',
         body: 'مستند هوية بانتظار 3 شهادات للمراجعة',
         url: '/witness-desk',
       }, [session.id]);

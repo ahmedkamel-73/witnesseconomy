@@ -35,7 +35,7 @@
       <button class="btn" id="wd-send">حوّل بانتظار الشهود</button>
     </div>
     <div class="msg" id="wd-send-msg"></div>
-    <div class="hint">الغاز 0.001 MSC بيتحرق منك. المبلغ بيتحجز فورًا و ما بيتحررش للمستلم غير لما 3 شهود يشهدوا.</div>
+    <div class="hint">رسم الغاز 0.001 MSC يُحرَق منك. يُحجَز المبلغ فورًا، ولا يُحرَّر للمستلم إلا بعد شهادة 3 شهود.</div>
   </div>
 
   <div class="card" style="margin-top:16px">
@@ -47,7 +47,7 @@
 
   <div class="card" style="margin-top:16px">
     <h3>الإشعارات</h3>
-    <div class="hint">لما تتنشر عملية أو يتحط توثيق في الطابور، يوصلك إشعار على الجهاز. اختياري — الطابور تحت موجود دايمًا.</div>
+    <div class="hint">عند نشر عملية أو إضافة توثيق إلى الطابور يصلك إشعار على جهازك. الإشعارات اختيارية — الطابور أدناه متاح دائمًا.</div>
     <div class="filters">
       <button class="btn" id="wd-push-on">فعّل الإشعارات</button>
       <button class="btn btn-outline" id="wd-push-off">إلغاء</button>
@@ -82,11 +82,11 @@
     const d = r.data;
     $('wd-info').innerHTML = [
       `الحجز: <b>${fmt(d.hold)}</b> MSC (الحد الأدنى ${d.min_hold})`,
-      `موثّق: ${d.verified ? 'أيوه' : 'لأ'} · شاهد: ${d.is_witness ? 'أيوه' : 'لأ'}`,
-      `شهادات النهارده: ${d.today} من ${d.daily_limit}`,
-      `الخصومات: ${d.strikes}${d.frozen ? ` · الحجز مجمّد لحد ${esc(d.frozen_until || '')}` : ''}`,
-      `السمعة: ${d.reputation === null || d.reputation === undefined ? 'لسه مفيش شهادات' : d.reputation + '%'} (${d.attestations_correct || 0} صح من ${d.attestations_total || 0})`,
-      d.eligible ? '<span style="color:var(--gold)">جاهز للشهادة</span>' : '<span style="color:#f87171">مش جاهز: محتاج توثيق + حجز 30 MSC على الأقل</span>',
+      `موثّق: ${d.verified ? 'نعم' : 'لا'} · شاهد: ${d.is_witness ? 'نعم' : 'لا'}`,
+      `شهادات اليوم: ${d.today} من ${d.daily_limit}`,
+      `الخصومات: ${d.strikes}${d.frozen ? ` · الحجز مجمّد حتى ${esc(d.frozen_until || '')}` : ''}`,
+      `السمعة: ${d.reputation === null || d.reputation === undefined ? 'لا توجد شهادات بعد' : d.reputation + '%'} (${d.attestations_correct || 0} صح من ${d.attestations_total || 0})`,
+      d.eligible ? '<span style="color:var(--gold)">جاهز للشهادة</span>' : '<span style="color:#f87171">غير جاهز: تحتاج توثيقًا + حجز 30 MSC على الأقل</span>',
     ].join('<br>');
   }
 
@@ -95,7 +95,7 @@
     const el = $('wd-queue');
     if (!r.ok) { el.innerHTML = `<p class="hint">${esc(r.data.error || '')}</p>`; return; }
     const rows = r.data.queue || [];
-    if (!rows.length) { el.innerHTML = '<p class="empty">مفيش عمليات بانتظار الشهادة</p>'; return; }
+    if (!rows.length) { el.innerHTML = '<p class="empty">لا توجد عمليات بانتظار الشهادة</p>'; return; }
     el.innerHTML = rows.map((t) => `<div class="card inner">
       <div class="row"><b>عملية #${Number(t.id)}</b><span class="pill">${Number(t.witnesses)}/3 شهود</span></div>
       <div class="hint">من ${esc(t.from_name || '')} إلى ${esc(t.to_name || '')} · ${fmt(t.amount)} MSC</div>
@@ -109,7 +109,7 @@
     el.querySelectorAll('[data-att]').forEach((b) => {
       b.onclick = async () => {
         const r2 = await WE.api('/api/witness/attest', { method: 'POST', body: { transferId: Number(b.dataset.att), verdict: b.dataset.v } });
-        say('wd-queue-msg', r2.ok ? `تم تسجيل شهادتك (${r2.data.attestations}/3)${r2.data.decided ? ' — العملية اتحسمت: ' + r2.data.decided.status : ''}` : (r2.data.error || 'فشل'), r2.ok);
+        say('wd-queue-msg', r2.ok ? `تم تسجيل شهادتك (${r2.data.attestations}/3)${r2.data.decided ? ' — حُسمت العملية: ' + r2.data.decided.status : ''}` : (r2.data.error || 'فشل'), r2.ok);
         loadQueue(); loadStatus(); loadMine();
       };
     });
@@ -127,12 +127,12 @@
       <td class="mono small">${esc((t.created_at || '').slice(0, 19))}</td>
     </tr>`);
     const tbl = $('wd-mine');
-    tbl.innerHTML = `<thead><tr><th>#</th><th>من ← إلى</th><th>المبلغ</th><th>الشهود</th><th>الحالة</th><th>الوقت</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="6" class="empty">مفيش عمليات</td></tr>'}</tbody>`;
+    tbl.innerHTML = `<thead><tr><th>#</th><th>من ← إلى</th><th>المبلغ</th><th>الشهود</th><th>الحالة</th><th>الوقت</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="6" class="empty">لا توجد عمليات</td></tr>'}</tbody>`;
   }
 
   $('wd-hold').onclick = async () => {
     const amount = Number($('wd-hold-amount').value);
-    if (!(amount > 0)) return say('wd-hold-msg', 'اكتب مبلغ صحيح');
+    if (!(amount > 0)) return say('wd-hold-msg', 'أدخل مبلغًا صحيحًا');
     const r = await WE.api('/api/witness/hold', { method: 'POST', body: { amount } });
     say('wd-hold-msg', r.ok ? `تم الحجز. حجزك: ${fmt(r.data.hold)} MSC` : (r.data.error || 'فشل'), r.ok);
     loadStatus();
@@ -145,9 +145,9 @@
   $('wd-send').onclick = async () => {
     const toUserId = Number($('wd-to').value);
     const amount = Number($('wd-amount').value);
-    if (!toUserId || !(amount > 0)) return say('wd-send-msg', 'اكتب المستلم و المبلغ');
+    if (!toUserId || !(amount > 0)) return say('wd-send-msg', 'أدخل المستلم والمبلغ');
     const r = await WE.api('/api/transfers/create', { method: 'POST', body: { toUserId, amount, note: $('wd-note').value } });
-    say('wd-send-msg', r.ok ? `العملية ${r.data.transferId} محجوزة، مستنية 3 شهود (${fmt(r.data.amount)} MSC + ${r.data.gas} غاز)` : (r.data.error || 'فشل'), r.ok);
+    say('wd-send-msg', r.ok ? `العملية ${r.data.transferId} محجوزة، في انتظار 3 شهود (${fmt(r.data.amount)} MSC + ${r.data.gas} غاز)` : (r.data.error || 'فشل'), r.ok);
     loadMine(); loadQueue(); loadStatus();
   };
   async function loadKycQueue() {
@@ -155,13 +155,13 @@
     const el = $('wd-kyc');
     if (!r.ok) { el.innerHTML = `<p class="hint">${esc(r.data.error || '')}</p>`; return; }
     const rows = r.data.queue || [];
-    if (!rows.length) { el.innerHTML = '<p class="empty">مفيش توثيقات بانتظار الشهادة</p>'; return; }
+    if (!rows.length) { el.innerHTML = '<p class="empty">لا توجد توثيقات بانتظار الشهادة</p>'; return; }
     el.innerHTML = rows.map((k) => `<div class="card inner">
       <div class="row"><b>${esc(k.username)}</b><span class="pill">${Number(k.witnesses)}/3 شهود</span></div>
       <div class="hint">محاولات: ${Number(k.attempt_count)} · آخر تحديث: ${esc((k.updated_at || '').slice(0, 19))}</div>
       <div class="filters" style="margin-top:8px">
-        <button class="btn btn-sm btn-outline" data-doc="${Number(k.user_id)}" data-side="front">شوف البطاقة (وش)</button>
-        ${k.has_back ? `<button class="btn btn-sm btn-outline" data-doc="${Number(k.user_id)}" data-side="back">شوف الضهر</button>` : ''}
+        <button class="btn btn-sm btn-outline" data-doc="${Number(k.user_id)}" data-side="front">عرض البطاقة (الوجه)</button>
+        ${k.has_back ? `<button class="btn btn-sm btn-outline" data-doc="${Number(k.user_id)}" data-side="back">عرض الظهر</button>` : ''}
         <button class="btn btn-sm" data-katt="${Number(k.user_id)}" data-v="valid">البطاقة صحيحة</button>
         <button class="btn btn-sm btn-outline" data-katt="${Number(k.user_id)}" data-v="invalid">غير صحيحة</button>
       </div>
@@ -192,17 +192,17 @@
   }
   async function pushOn() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-      return say('wd-push-msg', 'المتصفح ده مش بيدعم الإشعارات — الطابور شغال عادي.');
+      return say('wd-push-msg', 'هذا المتصفح لا يدعم الإشعارات — الطابور يعمل كالمعتاد.');
     }
     try {
       const perm = await Notification.requestPermission();
-      if (perm !== 'granted') return say('wd-push-msg', 'الإشعارات مرفوضة من المتصفح — الطابور شغال عادي.');
+      if (perm !== 'granted') return say('wd-push-msg', 'الإشعارات مرفوضة من المتصفح — الطابور يعمل كالمعتاد.');
       const reg = await navigator.serviceWorker.ready;
       const keyRes = await WE.api('/api/push/key', { auth: false });
       if (!keyRes.ok) return say('wd-push-msg', 'تعذر جلب مفتاح الإشعارات');
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToUint8(keyRes.data.publicKey) });
       const r = await WE.api('/api/push/subscribe', { method: 'POST', body: sub.toJSON() });
-      say('wd-push-msg', r.ok ? 'تم تفعيل الإشعارات على الجهاز ده.' : (r.data.error || 'فشل التسجيل'), r.ok);
+      say('wd-push-msg', r.ok ? 'تم تفعيل الإشعارات على هذا الجهاز.' : (r.data.error || 'فشل التسجيل'), r.ok);
     } catch (e) {
       say('wd-push-msg', 'تعذر تفعيل الإشعارات: ' + (e && e.message ? e.message : e));
     }

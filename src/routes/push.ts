@@ -193,7 +193,7 @@ export async function handlePush(request: Request, env: any): Promise<Response> 
   if (path.endsWith('/push/test') && request.method === 'POST') {
     const rows = ((await env.DB.prepare('SELECT * FROM push_subscriptions WHERE user_id=?').bind(me).all()) as any).results || [];
     const results = [];
-    for (const sub of rows) results.push(await sendPush(env, sub, { title: 'Witness Economy', body: 'إشعار تجريبي — الإشعارات شغالة.', url: '/witness-desk' }));
+    for (const sub of rows) results.push(await sendPush(env, sub, { title: 'Witness Economy', body: 'إشعار تجريبي — الإشعارات تعمل.', url: '/witness-desk' }));
     return json({ success: true, results });
   }
 

@@ -377,7 +377,7 @@ export async function handleWitness(request: Request, env: any): Promise<Respons
     // Tell the witnesses on duty. A push that fails changes nothing: the queue
     // in the page is the source of truth.
     await notifyWitnesses(env, {
-      title: 'عملية جديدة محتاجة شهود',
+      title: 'عملية جديدة بانتظار شهود',
       body: `${amount} MSC بانتظار 3 شهادات — تنتهي بعد 24 ساعة`,
       url: '/witness-desk',
     }, [me, to]);

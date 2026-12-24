@@ -45,7 +45,7 @@
     <section class="pane active" id="pane-overview">
       <div class="grid grid-3" id="overview-stats"></div>
       <div class="card" style="margin-top:16px">
-        <h3>السبلاي الثابت</h3>
+        <h3>المعروض الثابت</h3>
         <div id="supply-box" class="mono"></div>
       </div>
       <div class="card" style="margin-top:16px">
@@ -73,7 +73,7 @@
     <section class="pane" id="pane-treasury">
       <div class="grid grid-3">
         <div class="card"><h3>رصيد الخزنة</h3><div class="stat" id="treasury-balance">-</div><div class="hint">حساب نظام منفصل: platform_treasury</div></div>
-        <div class="card"><h3>صندوق المكافآت</h3><div class="stat" id="treasury-rewards">-</div><div class="hint">rewards_pool — المكافأة اليومية و مكافأة KYC و فايدة الستاكينج بتتدفع منه</div></div>
+        <div class="card"><h3>صندوق المكافآت</h3><div class="stat" id="treasury-rewards">-</div><div class="hint">rewards_pool — تُدفع منه المكافأة اليومية ومكافأة KYC وفائدة الستاكينج</div></div>
         <div class="card"><h3>صندوق التطوير</h3><div class="stat" id="treasury-dev">-</div><div class="hint">dev_pool</div></div>
       </div>
       <div class="card" style="margin-top:16px">
@@ -178,7 +178,7 @@
       </div>
       <div class="card" style="margin-top:16px">
         <h3>إجراءات أوتوماتيك</h3>
-        <div class="hint">قرارات النظام التلقائية (حجز مكافأة، إلخ). الأدمن يقدر يلغيها.</div>
+        <div class="hint">قرارات النظام التلقائية (حجز مكافأة، إلخ). يمكن للمشرف إلغاؤها.</div>
         <div class="table-wrap"><table class="tbl" id="auto-tbl"></table></div>
         <div class="msg" id="auto-msg"></div>
       </div>
@@ -190,7 +190,7 @@
           <input id="wg-reason" placeholder="سبب المنح (مطلوب)">
           <button class="btn" id="wg-send">منح من صندوق الشهود</button>
         </div>
-        <div class="hint">بيتحرك من witnesses_pool لحساب المستخدم بقيد مسجل، و بيتسجل في سجل العمليات.</div>
+        <div class="hint">يُحوَّل من witnesses_pool إلى حساب المستخدم بقيد مسجل، ويُسجَّل في سجل العمليات.</div>
         <div class="msg" id="wg-msg"></div>
       </div>
     </section>

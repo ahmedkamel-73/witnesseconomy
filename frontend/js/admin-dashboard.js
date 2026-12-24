@@ -32,10 +32,10 @@
   // ---------- 2FA ----------
   async function setup2fa() {
     const r = await WE.api('/api/admin/2fa/setup', { method: 'POST', body: {} });
-    if (!r.ok) return showGuard(`<p>${esc(r.data.error || 'تعذر بدء إعداد الـ2FA')}</p>`);
+    if (!r.ok) return showGuard(`<p>${esc(r.data.error || 'تعذر بدء إعداد المصادقة الثنائية')}</p>`);
     showGuard(`
       <h3>إعداد المصادقة الثنائية</h3>
-      <p>أضف المفتاح ده في تطبيق المصادقة، و بعدين اكتب الكود اللي هيظهر.</p>
+      <p>أضف هذا المفتاح في تطبيق المصادقة، ثم أدخل الكود الذي سيظهر.</p>
       <p class="mono" style="color:var(--gold);word-break:break-all;font-size:18px">${esc(r.data.secret)}</p>
       <p class="hint">أكواد احتياطية: ${esc((r.data.backup_codes || []).join(' · '))}</p>
       <input id="adm-2fa-code" inputmode="numeric" placeholder="كود من 6 أرقام" style="max-width:240px;margin-top:10px">
@@ -69,7 +69,7 @@
       `المتداول: ${fmt(s.circulating)} · الضمان: ${fmt(s.escrow)} · الستاكينج: ${fmt(s.stake_pool)}`,
       `المحرق: ${fmt(s.burned)} · صندوق التطوير: ${fmt(s.dev_pool)}`,
       `صندوق الشهود: ${fmt(s.witnesses_pool)} · صندوق الاحتياطي: ${fmt(s.reserve_pool)}`,
-      s.remaining_to_mint > 0 ? '<span style="color:var(--gold)">التأسيس لسه ما اتنفذش: السبلاي هيتسك مرة واحدة بتوزيع متفق عليه.</span>' : '<span style="color:var(--gold)">السبلاي مكتمل: 300 مليون مسكوكة مرة واحدة، مفيش سك جديد.</span>',
+      s.remaining_to_mint > 0 ? '<span style="color:var(--gold)">لم يُنفَّذ التأسيس بعد: سيُسكّ المعروض مرة واحدة بتوزيع متفق عليه.</span>' : '<span style="color:var(--gold)">المعروض مكتمل: 300 مليون مسكوكة مرة واحدة، ولا سكّ جديد.</span>',
     ].join('<br>');
     const l = await WE.api('/api/admin/ledger/check');
     if (l.ok) {
@@ -77,11 +77,11 @@
       const okAll = d.balanced && d.supply && d.supply.matches;
       $('ledger-box').innerHTML = [
         `المعاملات: ${int(d.transactions)} · القيود: ${int(d.entries)}`,
-        `كل معاملة مجموعها صفر: <b style="color:${d.balanced ? 'var(--gold)' : '#f87171'}">${d.balanced ? 'سليم' : 'فيه خلل'}</b>`,
+        `كل معاملة مجموعها صفر: <b style="color:${d.balanced ? 'var(--gold)' : '#f87171'}">${d.balanced ? 'سليم' : 'يوجد خلل'}</b>`,
         `المحاسبة: ${fmt(d.supply.accounted_total)} مقابل مسكوك ${fmt(d.supply.minted)} — <b style="color:${d.supply.matches ? 'var(--gold)' : '#f87171'}">${d.supply.matches ? 'متطابق' : 'غير متطابق'}</b>`,
-        `السبلاي الثابت مكتمل: ${d.supply.fixed ? 'أيوه' : 'لسه'}`,
+        `السبلاي الثابت مكتمل: ${d.supply.fixed ? 'نعم' : 'ليس بعد'}`,
       ].join('<br>');
-      if (!okAll) $('ledger-box').insertAdjacentHTML('beforeend', '<br><span style="color:#f87171">فيه خلل محاسبي — راجعه قبل أي حركة.</span>');
+      if (!okAll) $('ledger-box').insertAdjacentHTML('beforeend', '<br><span style="color:#f87171">يوجد خلل محاسبي — راجعه قبل أي حركة.</span>');
     }
   }
 
@@ -143,10 +143,10 @@
     if (act === 'balance') {
       const amount = prompt('المبلغ (موجب يضيف من الخزنة، سالب يسحب للخزنة):');
       if (!amount) return;
-      const reason = prompt('سبب التعديل (مطلوب و بيتسجل):');
+      const reason = prompt('سبب التعديل (مطلوب ويُسجَّل):');
       if (!reason) return;
       const r = await WE.api('/api/admin/users/balance', { method: 'POST', body: { userId: id, amount: Number(amount), reason } });
-      msg('users-msg', r.ok ? `الرصيد بقى ${fmt(r.data.balance)}` : (r.data.error || 'فشل'), r.ok);
+      msg('users-msg', r.ok ? `الرصيد أصبح ${fmt(r.data.balance)}` : (r.data.error || 'فشل'), r.ok);
       return loadUsers();
     }
   }
@@ -175,7 +175,7 @@
     const type = $('tr-target-type').value;
     const amount = Number($('tr-amount').value);
     const reason = $('tr-reason').value.trim();
-    if (!(amount > 0)) return msg('tr-msg', 'اكتب مبلغ صحيح');
+    if (!(amount > 0)) return msg('tr-msg', 'أدخل مبلغًا صحيحًا');
     if (reason.length < 3) return msg('tr-msg', 'السبب مطلوب');
     const body = { amount, reason };
     if (type === 'pool') body.toAccount = $('tr-pool').value;
@@ -207,7 +207,7 @@
           const reason = prompt('سبب إلغاء العرض؟');
           if (!reason) return;
           const r = await WE.api('/api/admin/offers/cancel', { method: 'POST', body: { offerId: Number(b.dataset.cancel), reason } });
-          msg('off-msg', r.ok ? `تم الإلغاء و رجع ${fmt(r.data.refunded)} MSC لصاحبه` : (r.data.error || 'فشل'), r.ok);
+          msg('off-msg', r.ok ? `تم الإلغاء وأُعيد ${fmt(r.data.refunded)} MSC إلى صاحبه` : (r.data.error || 'فشل'), r.ok);
           loadMarket();
         };
       });
@@ -230,7 +230,7 @@
       table($('orders-tbl'), ['#', 'المشتري', 'البائع', 'المبلغ', 'الإجمالي', 'الضمان', 'الحالة', 'إجراء'], rows);
       $('orders-tbl').querySelectorAll('[data-ord]').forEach((b) => {
         b.onclick = async () => {
-          const reason = prompt('سبب القرار (بيتسجل)؟');
+          const reason = prompt('سبب القرار (يُسجَّل)؟');
           if (!reason) return;
           const r = await WE.api('/api/admin/orders/resolve', { method: 'POST', body: { orderId: Number(b.dataset.ord), action: b.dataset.do, reason } });
           msg('ord-msg', r.ok ? `تم: ${r.data.status}` : (r.data.error || 'فشل'), r.ok);
@@ -246,7 +246,7 @@
     const el = $('disputes-list');
     if (!r.ok) { el.innerHTML = `<p>${esc(r.data.error || 'تعذر التحميل')}</p>`; return; }
     const rows = r.data.disputes || [];
-    if (!rows.length) { el.innerHTML = '<p class="empty">مفيش نزاعات</p>'; return; }
+    if (!rows.length) { el.innerHTML = '<p class="empty">لا توجد نزاعات</p>'; return; }
     el.innerHTML = rows.map((d) => `<div class="card inner">
       <div class="row"><b>نزاع #${int(d.id)}</b><span class="pill">${esc(d.status)}</span></div>
       <div class="hint">الطلب #${int(d.order_id)} · المبلغ ${fmt(d.amount)} MSC · المشتري ${esc(d.buyer || '')} · البائع ${esc(d.seller || '')} · أصوات ${int(d.votes)}</div>
@@ -262,11 +262,11 @@
       b.onclick = async () => {
         const body = { disputeId: Number(b.dataset.disp), outcome: b.dataset.side };
         if (b.dataset.side === 'split') {
-          const amt = prompt('كام تروح للمشتري؟ (الباقي للبائع)');
+          const amt = prompt('كم يُخصَّص للمشتري؟ (الباقي للبائع)');
           if (amt === null) return;
           body.buyerAmount = Number(amt);
         }
-        body.reason = prompt('سبب القرار (بيتسجل)؟') || 'admin ruling';
+        body.reason = prompt('سبب القرار (يُسجَّل)؟') || 'admin ruling';
         if (!confirm('تنفيذ القرار و توزيع الضمان؟')) return;
         const r = await WE.api('/api/admin/disputes/resolve', { method: 'POST', body });
         msg('disp-msg', r.ok ? `تم: للمشتري ${fmt(r.data.buyer_amount)} · للبائع ${fmt(r.data.seller_amount)}` : (r.data.error || 'فشل'), r.ok);
@@ -424,7 +424,7 @@
     const userId = Number($('wg-user').value);
     const amount = Number($('wg-amount').value);
     const reason = $('wg-reason').value.trim();
-    if (!userId || !(amount > 0)) return msg('wg-msg', 'اكتب المستخدم و المبلغ');
+    if (!userId || !(amount > 0)) return msg('wg-msg', 'أدخل المستخدم والمبلغ');
     if (reason.length < 3) return msg('wg-msg', 'السبب مطلوب');
     if (!confirm(`منح ${amount} MSC من صندوق الشهود للمستخدم ${userId}؟`)) return;
     const r = await WE.api('/api/admin/witness/grant', { method: 'POST', body: { userId, amount, reason } });
@@ -449,7 +449,7 @@
     const r = await WE.api('/api/admin/stats');
     if (!r.ok) {
       if (r.data && r.data.code === 'ADMIN_2FA_REQUIRED') return setup2fa();
-      return showGuard(`<p>${esc((r.data && r.data.error) || 'مش مسموح')}</p><a class="btn" href="/admin-login">دخول الإدارة</a>`);
+      return showGuard(`<p>${esc((r.data && r.data.error) || 'غير مسموح')}</p><a class="btn" href="/admin-login">دخول الإدارة</a>`);
     }
     showContent();
     const me = await WE.api('/api/auth/me');
