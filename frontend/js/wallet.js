@@ -13,7 +13,7 @@
         const list = b.data.tokens || [];
         tokensEl.innerHTML = list.length
           ? list.map((t) => `<div style="padding:6px 0">${WE.esc(t.name)} (${WE.esc(t.symbol)}): <b>${WE.money(t.balance)}</b></div>`).join('')
-          : 'مفيش توكنات';
+          : I18N.t('wallet.noTokens');
       }
     }
 
@@ -27,8 +27,8 @@
       if (target) {
         const rows = (led.data.entries || []).slice(0, 15);
         target.innerHTML = rows.length
-          ? rows.map((e) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${WE.esc(e.kind)}</span><span style="color:${e.delta < 0 ? '#f87171' : 'var(--gold)'}">${e.delta > 0 ? '+' : ''}${WE.money(e.delta)}</span></div>`).join('')
-          : 'مفيش حركات';
+          ? rows.map((e) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px"><span>${WE.esc(e.kind)}</span><span style="color:${e.delta < 0 ? '#f87171' : 'var(--gold)'}">${e.delta > 0 ? '+' : ''}${WE.money(e.delta)}</span></div>`).join('')
+          : I18N.t('wallet.noEntries');
       }
     }
   }

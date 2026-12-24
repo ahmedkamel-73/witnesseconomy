@@ -8,17 +8,17 @@
   if (tg) { try { tg.ready(); tg.expand(); } catch {} }
 
   async function run() {
-    if (!tg || !tg.initData) return say('افتح الصفحة من داخل تليجرام عشان تربط الحساب', false);
+    if (!tg || !tg.initData) return say(I18N.t('js.telegram.openInTelegram'), false);
     const logged = !!WE.getToken();
     const r = await WE.api('/api/telegram/verify', { method: 'POST', body: { initData: tg.initData }, auth: logged });
-    if (!r.ok) return say(r.data.error || 'فشل التحقق', false);
+    if (!r.ok) return say(r.data.error || I18N.t('js.telegram.verifyFailed'), false);
     if (r.data.token) {
       WE.setToken(r.data.token);
-      say('تم الدخول بتليجرام', true);
+      say(I18N.t('js.telegram.signedIn'), true);
       setTimeout(() => (location.href = '/'), 900);
       return;
     }
-    if (r.data.linked) say(r.data.already ? 'حسابك مربوط بتليجرام بالفعل' : 'تم ربط تليجرام بحسابك', true);
+    if (r.data.linked) say(r.data.already ? I18N.t('js.telegram.alreadyLinked') : I18N.t('js.telegram.linked'), true);
   }
 
   btn?.addEventListener('click', run);

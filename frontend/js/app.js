@@ -1,4 +1,7 @@
 // Witness Economy v9.9.0 - shared browser core.
+// Safety net: page scripts call I18N.t() and js/i18n.js loads right after this
+// file. If it is missing, return the key instead of throwing.
+window.I18N = window.I18N || { t: (key) => key, lang: 'ar', dir: 'rtl' };
 const WE = (() => {
   const API = localStorage.getItem('API_URL') || '';
   const KEY = 'session';

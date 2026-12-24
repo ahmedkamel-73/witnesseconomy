@@ -1,1 +1,7 @@
-document.getElementById('settings-save')?.addEventListener('click',()=>{ const lang=document.getElementById('settings-lang').value; localStorage.setItem('lang',lang); document.getElementById('settings-msg').textContent='تم الحفظ - اللغة: '+lang; });
+// Settings: language choice lives in i18n.js, this page only keeps the save button honest.
+(() => {
+  const msg = document.getElementById('settings-msg');
+  document.getElementById('settings-save')?.addEventListener('click', () => {
+    if (msg) msg.textContent = I18N.t('settings.saved', { lang: I18N.lang });
+  });
+})();
