@@ -41,12 +41,8 @@ export async function persistSession(env: any, token: string, data: any, expires
 }
 
 export async function readSession(env: any, token: string): Promise<any> {
-  try {
-    const cached = await env.SESSION_KV.get(token, { type: 'json' }) as any;
-    if (cached) return cached;
-  } catch (e) {
-    console.error('session kv read failed', e);
-  }
+  // D1 is the record and the only thing read back: the KV copy can be stale
+  // (a failed write leaves an older snapshot that still says 2FA is unproven).
   try {
     const row = await env.DB.prepare('SELECT data, expires_at FROM sessions WHERE token=?').bind(token).first() as any;
     if (!row) return null;
