@@ -328,10 +328,19 @@ export async function handleWitness(request: Request, env: any): Promise<Respons
 
   if (path.endsWith('/transfers/create') && request.method === 'POST') {
     const body = await request.json() as any;
-    const to = Number(body?.toUserId);
+    let to = Number(body?.toUserId);
     const amount = round6(num(body?.amount));
     const note = String(body?.note || '').slice(0, 200);
-    if (!to) return json({ error: 'toUserId required' }, 400);
+    // A transfer can name the recipient by wallet address instead of user id.
+    if (!to && body?.toAddress) {
+      const { findUserByAddress } = await import('./wallet-address');
+      const found = await findUserByAddress(env, String(body.toAddress));
+      if (!found.address) return json({ error: 'ADDRESS_INVALID', message_ar: 'صيغة العنوان غير صحيحة. الصيغة الصحيحة MSC-XXXX-XXXX-XXXX-XXXX.' }, 400);
+      if (!found.user) return json({ error: 'ADDRESS_NOT_FOUND', message_ar: 'لا يوجد حساب بهذا العنوان. تأكد منه وحاول مرة أخرى.' }, 404);
+      if (!Number(found.user.is_active)) return json({ error: 'ADDRESS_INACTIVE', message_ar: 'هذا الحساب موقوف ولا يمكن التحويل إليه.' }, 403);
+      to = Number(found.user.id);
+    }
+    if (!to) return json({ error: 'toUserId required', message_ar: 'أدخل عنوان المحفظة أو رقم المستخدم.' }, 400);
     if (to === me) return json({ error: 'Cannot send to yourself' }, 400);
     if (!(amount > 0)) return json({ error: 'amount must be positive' }, 400);
     if (amount < MIN_TRANSFER) return json({ error: `The smallest transfer is ${MIN_TRANSFER} MSC`, min: MIN_TRANSFER }, 400);

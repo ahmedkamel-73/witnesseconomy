@@ -26,11 +26,13 @@ CREATE TABLE IF NOT EXISTS users (
   signup_reward_paid REAL NOT NULL DEFAULT 0,
   signup_reward_held INTEGER NOT NULL DEFAULT 0,
   device_id TEXT,
+  wallet_address TEXT,
   suspended_reason TEXT,
   suspended_at DATETIME
 );
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_wallet_address ON users(wallet_address) WHERE wallet_address IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_telegram ON users(telegram_id) WHERE telegram_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS email_verifications (

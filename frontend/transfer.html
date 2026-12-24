@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ويتنس إيكونومي — تحويل</title>
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/admin.css">
+<link rel="stylesheet" href="/css/responsive.css">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+</head>
+<body>
+<header class="header"><div class="container header-inner">
+  <div class="logo">WITNESS <span>ECONOMY</span></div>
+  <nav class="nav">
+    <a href="/index.html">الموقع</a>
+    <a href="/wallet.html">المحفظة</a>
+    <a href="/transfer.html" class="active">تحويل</a>
+    <a href="/witness-desk.html">مكتب الشهود</a>
+  </nav>
+  <div><span id="balance-pill" class="balance-pill">0.00 MSC</span></div>
+</div></header>
+
+<main class="container" style="padding:24px 0">
+  <h1 style="margin-bottom:6px">تحويل إلى مستخدم</h1>
+  <p class="hint" style="margin-bottom:20px">ألصق عنوان محفظة المستلم، وتأكد من اسمه قبل التأكيد.</p>
+
+  <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start">
+
+    <div class="card">
+      <h3>عنوان المستلم</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <input id="tr-address" placeholder="MSC-XXXX-XXXX-XXXX-XXXX" inputmode="text" autocomplete="off" spellcheck="false"
+               style="flex:1;min-width:220px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.5px">
+        <button class="btn" id="tr-check">تحقق</button>
+      </div>
+      <div class="msg" id="tr-check-msg" style="margin-top:10px"></div>
+
+      <div id="tr-recipient" hidden style="margin-top:16px;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <div class="hint" style="margin:0 0 4px">المستلم</div>
+            <div id="tr-recipient-name" style="font-size:20px;font-weight:700"></div>
+            <div id="tr-recipient-address" class="mono" style="font-size:13px;color:var(--muted);margin-top:4px"></div>
+          </div>
+          <div id="tr-recipient-qr" style="background:#fff;padding:8px;border-radius:8px;line-height:0"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px">
+        <label class="hint" for="tr-amount">المبلغ (MSC)</label>
+        <input id="tr-amount" placeholder="30" inputmode="decimal" style="margin-top:6px">
+        <label class="hint" for="tr-note" style="display:block;margin-top:12px">ملاحظة (اختياري)</label>
+        <input id="tr-note" placeholder="سبب التحويل" style="margin-top:6px" maxlength="200">
+      </div>
+
+      <div class="hint" style="margin-top:14px">
+        الحد الأدنى 30 MSC. رسم الغاز 0.001 MSC يُحرَق منك. يُحجَز المبلغ فورًا، ولا يُحرَّر للمستلم إلا بعد شهادة 3 شهود، ويمكن تحويل واحد لكل مستلم كل 10 أيام.
+      </div>
+
+      <button class="btn" id="tr-submit" style="margin-top:16px;width:100%" disabled>تأكيد التحويل</button>
+      <div class="msg" id="tr-msg" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h3>عنوان محفظتي</h3>
+      <p class="hint">شارك هذا العنوان لتصلك التحويلات.</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
+        <code id="tr-my-address" class="mono" style="font-size:15px">جارٍ التحميل…</code>
+        <button class="btn btn-sm btn-outline" id="tr-copy-mine">نسخ</button>
+      </div>
+      <div id="tr-my-qr" style="margin-top:14px;background:#fff;padding:10px;border-radius:8px;display:inline-block;line-height:0"></div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="footer"><div class="container"><span>ويتنس إيكونومي © 2026 — الحد الأقصى للمعروض 300 مليون</span></div></footer>
+<script src="/js/app.js"></script>
+<script src="/js/qrcode.js"></script>
+<script src="/js/transfer.js"></script>
+<script src="/js/pwa.js" defer></script>
+</body>
+</html>

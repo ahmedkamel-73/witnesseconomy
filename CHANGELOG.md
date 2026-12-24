@@ -1,3 +1,11 @@
+# التغييرات — 9.9.6
+
+- **عنوان محفظة:** `MSC-XXXX-XXXX-XXXX-XXXX` (Crockford base32، 80 بت عشوائية، بدون I/L/O/U)، يتولد على السيرفر، فريد و ثابت، و backfill للحسابات الموجودة.
+- `GET /api/wallet/address` — عنواني. `GET /api/wallet/lookup?address=…` — اسم صاحب العنوان قبل التحويل. `POST /api/wallet/address/backfill` — للأدمن.
+- `/api/transfers/create` بيقبل `toAddress` بدل `toUserId`، مع رسائل عربية للعنوان الغلط أو غير الموجود.
+- صفحة تحويل جديدة `/transfer.html`: تحقق من العنوان → اسم المستلم + QR → المبلغ → التأكيد.
+- صفحة المحفظة: كارت «عنوان محفظتي» بزر نسخ و QR. الـQR بيتولد محليًا بمكتبة `qrcode-generator` مضمّنة في `/js/qrcode.js` (مفيش CDN).
+
 # التغييرات — 9.9.5
 
 - **إشعارات Web Push حقيقية:** VAPID (ES256) + تشفير aes128gcm (RFC 8291) من غير مكتبات. مفاتيح VAPID بتتولد مرة واحدة و تتخزن مشفرة في `push_keys` (أو من الـsecrets VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY لو الأدمن ظبطها).

@@ -129,7 +129,7 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
       witnesses_pool: sup.witnesses_pool, reserve_pool: sup.reserve_pool,
       max_supply: sup.cap, remaining_to_mint: sup.remaining_to_mint,
       ledger_balanced: audit.balanced && audit.supply.matches,
-      version: '9.9.5',
+      version: '9.9.6',
       schema_applied: schema.applied,
     });
   }
