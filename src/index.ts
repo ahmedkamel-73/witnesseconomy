@@ -28,6 +28,10 @@ app.onError((err, c) => {
 });
 
 // Per-IP rate limit. CF-Connecting-IP only: X-Forwarded-For is client controlled.
+// NOTE: this limiter counts in KV. If KV writes fail (daily quota, outage) the
+// counter is skipped and the limiter is nominal, not real protection. Anything
+// that must actually hold needs its own counter (see routes/public-economy.ts,
+// which counts in D1).
 app.use('*', async (c, next) => {
   c.header('X-Content-Type-Options', 'nosniff');
   c.header('X-Frame-Options', 'DENY');
@@ -90,9 +94,14 @@ export default {
   fetch: (request: Request, env: Env, ctx: ExecutionContext) => app.fetch(request, env, ctx),
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil((async () => {
-      await handleBackupCron(env);
-      await handleDailyRewardCleanup(env);
-      await pruneErrors(env);
+      // The cron fires hourly so expired holds come back within the hour; the
+      // once-a-day jobs stay on the 02:00 UTC tick.
+      const utcHour = new Date(event.scheduledTime || Date.now()).getUTCHours();
+      if (utcHour === 2) {
+        await handleBackupCron(env);
+        await handleDailyRewardCleanup(env);
+        await pruneErrors(env);
+      }
       await expirePendingTransfers(env, 100);
       const audit = await auditLedger(env, 10);
       if (!audit.balanced) console.error('LEDGER IMBALANCE', JSON.stringify(audit.imbalanced));

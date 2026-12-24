@@ -212,6 +212,8 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
     await env.DB.prepare('UPDATE users SET password_hash=?, salt=?, failed_login_attempts=0, locked_until=NULL WHERE id=?')
       .bind(hash, salt, target).run();
     await auditAdmin(env, session, ip, 'ADMIN_PASSWORD_RESET', { target, username: u.username }, 'critical');
+    const { revokeUserSessions } = await import('../utils/session');
+    await revokeUserSessions(env, target);
     return json({ success: true, userId: target });
   }
 

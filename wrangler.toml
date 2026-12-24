@@ -67,7 +67,7 @@ new_sqlite_classes = ["P2POrderRoom"]
 
 # --- Cron (daily backup + cleanup + ledger audit) -------------------------
 [triggers]
-crons = ["0 2 * * *"]
+crons = ["0 * * * *"]
 
 # --- Static site (22 pages) served by the Worker through env.ASSETS -------
 # No build step: the files in ./frontend are the site.

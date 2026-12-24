@@ -13,8 +13,10 @@ export async function verifySession(token:string,env:any){
     // A suspended account loses its sessions too. If the column or the read is
     // unavailable the session still works, so a schema lag cannot lock everyone out.
     try{
-      const u=await env.DB.prepare('SELECT COALESCE(is_active,1) AS active FROM users WHERE id=?').bind(d.id).first() as any;
+      const u=await env.DB.prepare('SELECT COALESCE(is_active,1) AS active, COALESCE(session_epoch,0) AS epoch FROM users WHERE id=?').bind(d.id).first() as any;
       if(u&&Number(u.active)===0)return null;
+      // A password change bumps the epoch: older tokens stop working at once.
+      if(u&&Number(u.epoch||0)!==Number(d.epoch||0))return null;
     }catch{}
     return d;
   }catch{return null;}

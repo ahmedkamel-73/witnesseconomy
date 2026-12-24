@@ -11,6 +11,19 @@ export async function ensureSessionTable(env: any) {
   await env.DB.prepare(
     'CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, data TEXT NOT NULL, expires_at DATETIME NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)'
   ).run();
+  // A password change bumps this, which invalidates every older session
+  // without hunting through the KV cache for tokens.
+  try {
+    const has = (await env.DB.prepare("SELECT COUNT(*) AS c FROM pragma_table_info('users') WHERE name='session_epoch'").first()) as any;
+    if (!Number(has?.c)) await env.DB.prepare('ALTER TABLE users ADD COLUMN session_epoch INTEGER NOT NULL DEFAULT 0').run();
+  } catch (e) { console.error('session epoch column', e); }
+}
+
+// Called wherever a password changes: every existing session for that user dies.
+export async function revokeUserSessions(env: any, userId: number) {
+  await ensureSessionTable(env);
+  await env.DB.prepare('UPDATE users SET session_epoch = COALESCE(session_epoch,0) + 1 WHERE id=?').bind(userId).run();
+  try { await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(userId).run(); } catch (e) { console.error('revoke sessions', e); }
 }
 
 // D1 first: if this fails the caller must know the session does not exist.
@@ -45,6 +58,12 @@ export async function readSession(env: any, token: string): Promise<any> {
 }
 
 export async function createSession(env: any, user: any, ip: string): Promise<{ token: string; expiresAt: string }> {
+  await ensureSessionTable(env);
+  let epoch = 0;
+  try {
+    const row = (await env.DB.prepare('SELECT COALESCE(session_epoch,0) AS e FROM users WHERE id=?').bind(user.id).first()) as any;
+    epoch = Number(row?.e || 0);
+  } catch {}
   const token = sessionId();
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
   const data = {
@@ -56,6 +75,7 @@ export async function createSession(env: any, user: any, ip: string): Promise<{ 
     totp_enabled: user.totp_enabled || 0,
     totp_verified: false,
     expires_at: expiresAt,
+    epoch,
     ip,
   };
   await persistSession(env, token, data, expiresAt);

@@ -101,16 +101,24 @@ export async function handleAuth(request: Request, env: any): Promise<Response> 
       if (!username || !password) return json({ error: 'Missing fields' }, 400);
       const user = await env.DB.prepare('SELECT * FROM users WHERE username=? OR email=?').bind(username, username).first() as any;
       if (!user) return json({ error: 'Invalid credentials' }, 401);
-      if (user.locked_until && new Date(user.locked_until) > new Date()) return json({ error: 'Account locked' }, 423);
+      // Lockout is per (IP, account): locking the account alone let anyone
+      // freeze a known user out with five empty guesses.
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT NOT NULL, user_id INTEGER NOT NULL, count INTEGER NOT NULL DEFAULT 0, locked_until DATETIME, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (ip, user_id))').run();
+      const pair = (await env.DB.prepare('SELECT count, locked_until FROM login_attempts WHERE ip=? AND user_id=?').bind(ip, user.id).first()) as any;
+      if (pair?.locked_until && new Date(pair.locked_until) > new Date()) return json({ error: 'Too many attempts from this device', code: 'LOGIN_LOCKED' }, 423);
       const valid = await verifyPassword(password, user.password_hash, user.salt);
       if (!valid) {
-        const attempts = (user.failed_login_attempts || 0) + 1;
+        const attempts = Number(pair?.count || 0) + 1;
         const locked = attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : null;
-        await env.DB.prepare('UPDATE users SET failed_login_attempts=?, locked_until=? WHERE id=?').bind(attempts, locked, user.id).run();
+        await env.DB.prepare(
+          'INSERT INTO login_attempts (ip,user_id,count,locked_until,updated_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(ip,user_id) DO UPDATE SET count=excluded.count, locked_until=excluded.locked_until, updated_at=CURRENT_TIMESTAMP'
+        ).bind(ip, user.id, attempts, locked).run();
+        await env.DB.prepare('UPDATE users SET failed_login_attempts=? WHERE id=?').bind(attempts, user.id).run();
         return json({ error: 'Invalid credentials' }, 401);
       }
       if (user.is_active === 0) return json({ error: 'This account is suspended', code: 'ACCOUNT_SUSPENDED' }, 403);
       await env.DB.prepare('UPDATE users SET failed_login_attempts=0, locked_until=NULL, last_login=CURRENT_TIMESTAMP WHERE id=?').bind(user.id).run();
+      try { await env.DB.prepare('DELETE FROM login_attempts WHERE user_id=?').bind(user.id).run(); } catch {}
       const { token: sessionId } = await createSession(env, user, ip);
       await env.DB.prepare('INSERT INTO audit_logs (user_id,action,ip) VALUES (?,?,?)').bind(user.id, 'login', ip).run();
       return json({
@@ -221,6 +229,9 @@ export async function handleAuth(request: Request, env: any): Promise<Response> 
         env.DB.prepare('UPDATE password_resets SET used=1 WHERE id=?').bind(row.id),
         env.DB.prepare('INSERT INTO audit_logs (user_id,action,ip,severity) VALUES (?,?,?,?)').bind(user.id, 'password_reset', ip, 'warning'),
       ]);
+      // Whoever changed the password keeps control: every older session dies.
+      const { revokeUserSessions } = await import('../utils/session');
+      await revokeUserSessions(env, user.id);
       return json({ success: true });
     } catch {
       return json({ error: 'Reset failed' }, 500);

@@ -274,6 +274,27 @@ export async function expirePendingTransfers(env: any, limit = 50) {
   return { expired, checked: rows.length };
 }
 
+// The payer should never wait for the nightly sweep to get an expired hold back.
+export async function expireTransfersForPayer(env: any, userId: number, limit = 20) {
+  const rows = ((await env.DB.prepare(
+    "SELECT id FROM transfers WHERE from_id=? AND status='pending' AND expires_at < datetime('now') LIMIT ?"
+  ).bind(userId, limit).all()) as any).results || [];
+  for (const r of rows) {
+    try {
+      const claimed = await env.DB.prepare("UPDATE transfers SET status='expired', decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(r.id).run();
+      if (!(claimed as any).meta?.changes) continue;
+      const t = (await env.DB.prepare('SELECT * FROM transfers WHERE id=?').bind(r.id).first()) as any;
+      if (!t) continue;
+      await postTx(env, {
+        kind: 'transfer_expired', actorId: t.from_id, refType: 'transfer', refId: t.id,
+        note: `operation ${t.ref}: no three witnesses in 24h, returned to the payer`,
+        entries: [{ account: 'escrow', delta: -round6(t.amount) }, { userId: t.from_id, delta: round6(t.amount) }],
+      });
+    } catch (e) { console.error('payer expiry failed', r.id, e); }
+  }
+  return { checked: rows.length };
+}
+
 export async function handleWitness(request: Request, env: any): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -410,6 +431,7 @@ export async function handleWitness(request: Request, env: any): Promise<Respons
   }
 
   if (path.endsWith('/transfers/mine') && request.method === 'GET') {
+    await expireTransfersForPayer(env, me);
     const rows = await env.DB.prepare(
       "SELECT t.*, uf.username AS from_name, ut.username AS to_name, (SELECT COUNT(*) FROM attestations a WHERE a.transfer_id=t.id) AS witnesses FROM transfers t LEFT JOIN users uf ON uf.id=t.from_id LEFT JOIN users ut ON ut.id=t.to_id WHERE t.from_id=? OR t.to_id=? ORDER BY t.id DESC LIMIT 50"
     ).bind(me, me).all();

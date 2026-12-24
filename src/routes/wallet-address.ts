@@ -95,6 +95,7 @@ export async function handleWalletAddress(request: Request, env: any): Promise<R
   if (!session) return json({ error: 'Auth required', message_ar: 'سجّل الدخول أولًا.' }, 401);
 
   if (path.endsWith('/wallet/address') && request.method === 'GET') {
+    try { const { expireTransfersForPayer } = await import('./witness'); await expireTransfersForPayer(env, session.id); } catch (e) { console.error('wallet expiry', e); }
     const address = await ensureAddress(env, session.id);
     return json({ address });
   }
