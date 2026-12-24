@@ -643,3 +643,21 @@ select.lang-select {
     width: 100%;
   }
 }
+
+
+/* ---- faq -------------------------------------------------------------- */
+.faq > h3 {
+  margin: 0 0 6px;
+}
+
+.faq > h3:not(:first-child) {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.faq > p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
