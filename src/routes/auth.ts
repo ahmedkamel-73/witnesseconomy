@@ -105,7 +105,7 @@ export async function handleAuth(request: Request, env: any): Promise<Response> 
       // freeze a known user out with five empty guesses.
       await env.DB.prepare('CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT NOT NULL, user_id INTEGER NOT NULL, count INTEGER NOT NULL DEFAULT 0, locked_until DATETIME, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (ip, user_id))').run();
       const pair = (await env.DB.prepare('SELECT count, locked_until FROM login_attempts WHERE ip=? AND user_id=?').bind(ip, user.id).first()) as any;
-      if (pair?.locked_until && new Date(pair.locked_until) > new Date()) return json({ error: 'محاولات كثيرة من هذا الجهاز. حاول تاني بعد ١٥ دقيقة.', code: 'LOGIN_LOCKED' }, 423);
+      if (pair?.locked_until && new Date(pair.locked_until) > new Date()) return json({ error: 'محاولات كثيرة من هذا الجهاز. حاول مرة أخرى بعد 15 دقيقة.', code: 'LOGIN_LOCKED' }, 423);
       const valid = await verifyPassword(password, user.password_hash, user.salt);
       if (!valid) {
         const attempts = Number(pair?.count || 0) + 1;

@@ -174,8 +174,8 @@ export async function releaseDueMarketOrders(env: any, limit = 25) {
       const r = await settle(env, order, 'seller', 'auto');
       if (r.settled) {
         released += 1;
-        await notify(env, order.seller_id, 'السوق: تحرر الضمان تلقائيًا', `الطلب #${order.id} — ${round6(num(r.amount))} MSC اتحررت لك بعد 24 ساعة من إشعار التسليم من غير اعتراض المشتري.`, 'success');
-        await notify(env, order.buyer_id, 'السوق: تحرر الضمان', `الطلب #${order.id} — مضت 24 ساعة على إشعار التسليم من غير تأكيد، فالضمان اتحرر للبائع.`, 'warning');
+        await notify(env, order.seller_id, 'السوق: تحرر الضمان تلقائيًا', `الطلب #${order.id} — حُرِّر ${round6(num(r.amount))} MSC لصالحك بعد مضي 24 ساعة على إشعار التسليم دون اعتراض المشتري.`, 'success');
+        await notify(env, order.buyer_id, 'السوق: تحرر الضمان', `الطلب #${order.id} — مضت 24 ساعة على إشعار التسليم دون تأكيد الاستلام، فحُرِّر الضمان للبائع.`, 'warning');
       }
     } catch (e) {
       console.error('market auto-release', order.id, e);
@@ -210,11 +210,11 @@ export async function resolveMarketDispute(env: any, disputeId: number) {
     throw e;
   }
   await notify(env, order.buyer_id, 'السوق: الشهود حكموا في النزاع', winner === 'buyer'
-    ? `النزاع على الطلب #${order.id} انتهى لصالحك — الضمان اترد لك.`
-    : `النزاع على الطلب #${order.id} انتهى لصالح البائع — الضمان اتحرر له.`, winner === 'buyer' ? 'success' : 'warning');
+    ? `انتهى النزاع على الطلب #${order.id} لصالحك، ورُدَّ الضمان إليك.`
+    : `انتهى النزاع على الطلب #${order.id} لصالح البائع، وحُرِّر الضمان له.`, winner === 'buyer' ? 'success' : 'warning');
   await notify(env, order.seller_id, 'السوق: الشهود حكموا في النزاع', winner === 'seller'
-    ? `النزاع على الطلب #${order.id} انتهى لصالحك — الضمان اتحرر لك.`
-    : `النزاع على الطلب #${order.id} انتهى لصالح المشتري — الضمان اترد له.`, winner === 'seller' ? 'success' : 'warning');
+    ? `انتهى النزاع على الطلب #${order.id} لصالحك، وحُرِّر الضمان لك.`
+    : `انتهى النزاع على الطلب #${order.id} لصالح المشتري، ورُدَّ الضمان إليه.`, winner === 'seller' ? 'success' : 'warning');
   return { resolved: true, winner, votes: tally, ...result };
 }
 
@@ -438,7 +438,7 @@ export async function handleMarket(request: Request, env: any): Promise<Response
 
       await env.DB.prepare('INSERT INTO audit_logs (user_id,action,ip,details) VALUES (?,?,?,?)')
         .bind(me, 'market_order_create', ip, JSON.stringify({ orderId, productId, amount, txId })).run();
-      await notify(env, p.seller_id, 'السوق: طلب جديد', `حد اشترى «${text(p.title, 60)}» — ${amount} MSC محجوزة في الضمان. علّم التسليم لما تبعت المنتج.`, 'info');
+      await notify(env, p.seller_id, 'السوق: طلب جديد', `تم شراء «${text(p.title, 60)}» — ${amount} MSC محجوزة في الضمان. علِّم التسليم عند الإرسال.`, 'info');
       const bal = (await env.DB.prepare('SELECT balance FROM users WHERE id=?').bind(me).first()) as any;
       return json({ success: true, orderId, amount, escrow: amount, balance: round6(num(bal?.balance)), txId });
     } catch (e: any) {
@@ -462,7 +462,7 @@ export async function handleMarket(request: Request, env: any): Promise<Response
       ).bind(id).run();
       if (!done.meta.changes) return json({ error: 'Order already moved' }, 400);
       await notify(env, order.buyer_id, 'السوق: البائع أعلن التسليم',
-        `الطلب #${id} — أكد الاستلام لما توصلك. لو سكت ${RELEASE_HOURS} ساعة، الضمان هيتحرر للبائع تلقائيًا. وإذا فيه مشكلة، افتح نزاع قبل ما الوقت يخلص.`, 'info');
+        `الطلب #${id} — أكِّد الاستلام عند وصوله. وإن لم تؤكِّد خلال ${RELEASE_HOURS} ساعة من إشعار التسليم، يُحرَّر الضمان للبائع تلقائيًا. وعند وجود مشكلة، افتح نزاعًا قبل انتهاء المدة.`, 'info');
       const fresh = (await env.DB.prepare('SELECT status, delivered_at, release_at FROM market_orders WHERE id=?').bind(id).first()) as any;
       return json({ success: true, ...fresh });
     } catch (e: any) {
@@ -483,7 +483,7 @@ export async function handleMarket(request: Request, env: any): Promise<Response
       if (!r.settled) return json({ error: 'Order already moved' }, 400);
       await env.DB.prepare('INSERT INTO audit_logs (user_id,action,details) VALUES (?,?,?)')
         .bind(me, 'market_order_confirm', JSON.stringify({ orderId: id, amount: r.amount, txId: r.txId })).run();
-      await notify(env, order.seller_id, 'السوق: المشتري أكد الاستلام', `الطلب #${id} — ${round6(num(r.amount))} MSC اتحررت لك.`, 'success');
+      await notify(env, order.seller_id, 'السوق: المشتري أكد الاستلام', `الطلب #${id} — حُرِّر ${round6(num(r.amount))} MSC لصالحك.`, 'success');
       const bal = (await env.DB.prepare('SELECT balance FROM users WHERE id=?').bind(me).first()) as any;
       return json({ success: true, released: r.amount, txId: r.txId, balance: round6(num(bal?.balance)) });
     } catch (e: any) {
@@ -506,7 +506,7 @@ export async function handleMarket(request: Request, env: any): Promise<Response
       if (!r.settled) return json({ error: 'Order already moved' }, 400);
       await env.DB.prepare("UPDATE market_products SET sold = MAX(sold - ?, 0), status = CASE WHEN status='sold_out' THEN 'active' ELSE status END, updated_at=CURRENT_TIMESTAMP WHERE id=?")
         .bind(order.quantity, order.product_id).run();
-      await notify(env, order.seller_id, 'السوق: الطلب اتلغى', `الطلب #${id} اتلغى قبل التسليم — الضمان رجع للمشتري.`, 'warning');
+      await notify(env, order.seller_id, 'السوق: الطلب اتلغى', `أُلغي الطلب #${id} قبل التسليم، ورُدَّ الضمان إلى المشتري.`, 'warning');
       return json({ success: true, refunded: r.amount, txId: r.txId });
     } catch (e: any) {
       console.error('market cancel', e);
@@ -537,7 +537,7 @@ export async function handleMarket(request: Request, env: any): Promise<Response
       await env.DB.prepare('INSERT INTO audit_logs (user_id,action,details,severity) VALUES (?,?,?,?)')
         .bind(me, 'market_dispute_open', JSON.stringify({ orderId: id, disputeId: ins.meta.last_row_id }), 'warning').run();
       const other = order.buyer_id === me ? order.seller_id : order.buyer_id;
-      await notify(env, other, 'السوق: نزاع مفتوح', `الطلب #${id} — الطرف التاني فتح نزاع، وعدّاد التحرير التلقائي وقف لحد ما الشهود يحكموا.`, 'warning');
+      await notify(env, other, 'السوق: نزاع مفتوح', `الطلب #${id} — فتح الطرف الآخر نزاعًا، وتوقف عدّاد التحرير التلقائي حتى حكم الشهود.`, 'warning');
       return json({ success: true, disputeId: MARKET_ID_BASE + Number(ins.meta.last_row_id), clock_stopped: true });
     } catch (e: any) {
       console.error('market dispute', e);
@@ -600,7 +600,7 @@ export async function handleMarket(request: Request, env: any): Promise<Response
     if (!p) return json({ error: 'Product not found' }, 404);
     if (p.seller_id === me) return json({ error: 'This is your own listing' }, 400);
     const u = (await env.DB.prepare('SELECT username FROM users WHERE id=?').bind(me).first()) as any;
-    await notify(env, p.seller_id, 'السوق: سؤال على إعلانك', `${u?.username || 'مستخدم'} بيسأل عن «${text(p.title, 50)}»: ${q}`, 'info');
+    await notify(env, p.seller_id, 'السوق: سؤال على إعلانك', `${u?.username || 'مستخدم'} يسأل عن «${text(p.title, 50)}»: ${q}`, 'info');
     return json({ success: true });
   }
 

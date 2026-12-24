@@ -118,7 +118,7 @@ self.addEventListener('fetch', (event) => {
           if (cached) return cached;
           const shell = await caches.match('/index.html');
           if (shell) return shell;
-          return new Response('مفيش اتصال بالإنترنت', {
+          return new Response('لا يوجد اتصال بالإنترنت', {
             status: 503,
             headers: { 'Content-Type': 'text/plain; charset=utf-8' }
           });
