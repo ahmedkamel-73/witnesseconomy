@@ -29,17 +29,24 @@
     );
   }
 
+  // the brand used to carry an internal build number ("v9.9.1"); it is not for
+  // visitors, so it is dropped instead of restyled
   function trimLogo() {
     const logo = header ? header.querySelector('.logo') : null;
     if (!logo || logo.dataset.trimmed === '1') return;
     const last = logo.lastChild;
     if (last && last.nodeType === 3 && /\s*v\d/.test(last.textContent)) {
-      const span = document.createElement('span');
-      span.className = 'logo-version';
-      span.textContent = last.textContent;
-      logo.replaceChild(span, last);
+      last.textContent = last.textContent.replace(/\s*v[\d.]+\s*$/, '');
       logo.dataset.trimmed = '1';
     }
+  }
+
+  // blocks that only make sense with a session are hidden for guests, and the
+  // guest prompt is shown in their place
+  function authGate() {
+    const signedIn = !!localStorage.getItem('session');
+    document.querySelectorAll('[data-requires-auth]').forEach((el) => { el.hidden = !signedIn; });
+    document.querySelectorAll('[data-guest-only]').forEach((el) => { el.hidden = signedIn; });
   }
 
   function buildDrawer() {
@@ -186,6 +193,7 @@
 
   function start() {
     trimLogo();
+    authGate();
     buildDrawer();
     authNav();
     wrapTables(document);
