@@ -1,5 +1,5 @@
 import { verifySession } from '../middleware/security';
-import { postTx, supply, round6 } from '../utils/ledger';
+import { postTx, round6 } from '../utils/ledger';
 
 const APY = 0.12;
 const MIN_STAKE = 30;
@@ -40,7 +40,8 @@ export async function handleStaking(request: Request, env: any): Promise<Respons
       if (!amt || !period) return json({ error: 'Missing fields' }, 400);
       if (!['7d', '30d', '90d'].includes(period)) return json({ error: 'Invalid period' }, 400);
       if (amt < MIN_STAKE) return json({ error: `Min ${MIN_STAKE}` }, 400);
-      if (amt > MAX_STAKE) return json({ error: `Max ${MAX_STAKE} per stake` }, 400);
+      const isAdmin = session.role === 'superadmin' || session.is_superadmin === 1;
+      if (!isAdmin && amt > MAX_STAKE) return json({ error: `Max ${MAX_STAKE} per stake` }, 400);
 
       const user = await env.DB.prepare('SELECT balance FROM users WHERE id=?').bind(userId).first() as any;
       if (!user || user.balance < amt) return json({ error: 'Insufficient balance' }, 400);
@@ -74,18 +75,16 @@ export async function handleStaking(request: Request, env: any): Promise<Respons
       if (new Date() < new Date(st.unlock_at)) return json({ error: 'Still locked', unlock_at: st.unlock_at }, 400);
 
       const reward = round6(st.amount * APY * (daysOf(st.period) / 365));
-      const sup = await supply(env);
-      if (sup.minted + reward > sup.cap) return json({ error: 'Supply cap reached, try a smaller stake' }, 400);
 
       const claimed = await env.DB.prepare("UPDATE stakes SET status='completed', reward=?, unstaked_at=CURRENT_TIMESTAMP WHERE id=? AND status='active'")
         .bind(reward, st.id).run();
       if (!claimed.meta.changes) return json({ error: 'Already unstaked' }, 400);
 
       const { txId } = await postTx(env, {
-        kind: 'unstake', actorId: userId, refType: 'stake', refId: st.id, note: `unstake ${st.amount} + ${reward} reward`,
+        kind: 'unstake', actorId: userId, refType: 'stake', refId: st.id, note: `unstake ${st.amount} + ${reward} reward from rewards pool`,
         entries: [
           { account: 'stake_pool', delta: -st.amount },
-          { account: 'mint', delta: -reward },
+          { account: 'rewards_pool', delta: -reward },
           { userId, delta: round6(st.amount + reward) },
         ],
       });

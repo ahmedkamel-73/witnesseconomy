@@ -82,6 +82,7 @@ export async function handleAuth(request: Request, env: any): Promise<Response> 
         await env.DB.prepare('UPDATE users SET failed_login_attempts=?, locked_until=? WHERE id=?').bind(attempts, locked, user.id).run();
         return json({ error: 'Invalid credentials' }, 401);
       }
+      if (user.is_active === 0) return json({ error: 'This account is suspended', code: 'ACCOUNT_SUSPENDED' }, 403);
       await env.DB.prepare('UPDATE users SET failed_login_attempts=0, locked_until=NULL, last_login=CURRENT_TIMESTAMP WHERE id=?').bind(user.id).run();
       const { token: sessionId } = await createSession(env, user, ip);
       await env.DB.prepare('INSERT INTO audit_logs (user_id,action,ip) VALUES (?,?,?)').bind(user.id, 'login', ip).run();
@@ -197,7 +198,7 @@ export async function handleAuth(request: Request, env: any): Promise<Response> 
   if (path.endsWith('/me') && request.method === 'GET') {
     const s = await verifySession(token, env);
     if (!s) return json({ error: 'Auth required' }, 401);
-    const u = await env.DB.prepare('SELECT id,username,email,role,balance,kyc_level,reputation,totp_enabled FROM users WHERE id=?').bind(s.id).first();
+    const u = await env.DB.prepare('SELECT id,username,email,role,balance,kyc_level,reputation,totp_enabled,COALESCE(is_active,1) AS is_active FROM users WHERE id=?').bind(s.id).first();
     return json({ user: u, isAdmin: isSuperAdmin(s) });
   }
 

@@ -56,8 +56,8 @@ app.use('*', async (c, next) => {
 
 app.get('/api/health', (c) => c.json({
   status: 'ok',
-  version: '9.9.1',
-  msc: { maxTotal: 300000000, maxWallet: 300000, note: 'MSC only, admin exempt' },
+  version: '9.9.2',
+  msc: { maxTotal: 300000000, maxWallet: 300000, note: 'MSC only, fixed supply, minted once at genesis, admin exempt' },
   tokens: { fee: 0.1, burned: true, maxPerUser: 3, tiered: '45d/10H, 90d/50H' },
 }));
 

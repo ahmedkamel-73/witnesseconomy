@@ -82,10 +82,16 @@ export async function handleKYC(request: Request, env: any): Promise<Response> {
       const claimed = await env.DB.prepare('UPDATE kyc_level1 SET reward_claimed=1 WHERE user_id=? AND reward_claimed=0').bind(session.id).run();
       if (claimed.meta.changes) {
         reward = KYC1_REWARD;
-        await postTx(env, {
-          kind: 'kyc_reward', actorId: session.id, refType: 'kyc_level1', note: 'phone verified reward',
-          entries: [{ account: 'mint', delta: -reward }, { userId: session.id, delta: reward }],
-        });
+        // Paid from the rewards pool: the supply is fixed and never minted again.
+        try {
+          await postTx(env, {
+            kind: 'kyc_reward', actorId: session.id, refType: 'kyc_level1', note: 'phone verified reward from rewards pool',
+            entries: [{ account: 'rewards_pool', delta: -reward }, { userId: session.id, delta: reward }],
+          });
+        } catch {
+          reward = 0;
+          await env.DB.prepare('UPDATE kyc_level1 SET reward_claimed=0 WHERE user_id=?').bind(session.id).run();
+        }
       }
       await env.DB.prepare('INSERT INTO audit_logs (user_id,action,details) VALUES (?,?,?)')
         .bind(session.id, 'kyc_level1_verified', JSON.stringify({ reward })).run();

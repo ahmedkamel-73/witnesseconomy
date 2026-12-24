@@ -21,7 +21,10 @@ CREATE TABLE IF NOT EXISTS users (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   last_login DATETIME,
   failed_login_attempts INTEGER NOT NULL DEFAULT 0,
-  locked_until DATETIME
+  locked_until DATETIME,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  suspended_reason TEXT,
+  suspended_at DATETIME
 );
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
@@ -55,7 +58,8 @@ CREATE TABLE IF NOT EXISTS system_accounts (
   balance REAL NOT NULL DEFAULT 0
 );
 INSERT OR IGNORE INTO system_accounts (code, balance) VALUES
-  ('mint', 0), ('burn', 0), ('escrow', 0), ('stake_pool', 0), ('dev_pool', 0);
+  ('mint', 0), ('burn', 0), ('escrow', 0), ('stake_pool', 0), ('dev_pool', 0),
+  ('platform_treasury', 0), ('rewards_pool', 0);
 
 CREATE TABLE IF NOT EXISTS transactions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

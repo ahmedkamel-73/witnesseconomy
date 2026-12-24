@@ -7,7 +7,13 @@ function json(body: any, status = 200) {
   return Response.json(body, { status });
 }
 
-async function kycOk(env: any, userId: number) {
+function isAdminSession(session: any) {
+  return !!session && (session.role === 'superadmin' || session.is_superadmin === 1);
+}
+
+async function kycOk(env: any, userId: number, session?: any) {
+  // Admin accounts are exempt from the KYC gate.
+  if (isAdminSession(session)) return true;
   const r = await env.DB.prepare('SELECT verified FROM kyc_level1 WHERE user_id=? AND verified=1').bind(userId).first();
   return !!r;
 }
@@ -35,7 +41,7 @@ export async function handleP2P(request: Request, env: any): Promise<Response> {
 
   if (url.pathname.endsWith('/offers/create') && request.method === 'POST') {
     try {
-      if (!(await kycOk(env, me))) return json({ error: 'KYC Level 1 required - verify your phone first' }, 403);
+      if (!(await kycOk(env, me, session))) return json({ error: 'KYC Level 1 required - verify your phone first' }, 403);
       const body = await request.json() as any;
       const side = body.side;
       const amount = Number(body.amount);
@@ -45,7 +51,7 @@ export async function handleP2P(request: Request, env: any): Promise<Response> {
       if (side !== 'sell' && side !== 'buy') return json({ error: "side must be 'sell' or 'buy'" }, 400);
       if (!(amount > 0)) return json({ error: 'Amount must be positive' }, 400);
       if (!(price > 0)) return json({ error: 'Price must be positive' }, 400);
-      if (amount > MSC_MAX_WALLET) return json({ error: `Amount exceeds wallet limit ${MSC_MAX_WALLET}` }, 400);
+      if (!isAdminSession(session) && amount > MSC_MAX_WALLET) return json({ error: `Amount exceeds wallet limit ${MSC_MAX_WALLET}` }, 400);
 
       const key = String(body.idempotencyKey || `${me}:${side}:${amount}:${Date.now()}`);
       const ex = await env.DB.prepare('SELECT id FROM p2p_offers WHERE user_id=? AND idempotency_key=?').bind(me, key).first() as any;
@@ -108,11 +114,11 @@ export async function handleP2P(request: Request, env: any): Promise<Response> {
 
   if (url.pathname.endsWith('/orders/create') && request.method === 'POST') {
     try {
-      if (!(await kycOk(env, me))) return json({ error: 'KYC Level 1 required - verify your phone first' }, 403);
+      if (!(await kycOk(env, me, session))) return json({ error: 'KYC Level 1 required - verify your phone first' }, 403);
       const { offerId, amount, idempotencyKey } = await request.json() as any;
       const amt = Number(amount);
       if (!offerId || !(amt > 0)) return json({ error: 'Missing fields' }, 400);
-      if (amt > MSC_MAX_WALLET) return json({ error: 'Amount exceeds wallet limit' }, 400);
+      if (!isAdminSession(session) && amt > MSC_MAX_WALLET) return json({ error: 'Amount exceeds wallet limit' }, 400);
 
       const key = idempotencyKey ? String(idempotencyKey) : null;
       if (key) {

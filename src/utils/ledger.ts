@@ -1,13 +1,45 @@
 // Double-entry ledger. Every movement of MSC is a transaction whose entries sum to zero.
 // User balances live on users.balance; counter accounts live on system_accounts.
+// The supply is fixed: 300,000,000 MSC is minted exactly once at genesis and never again.
+// After genesis the only way a balance moves is between accounts that already hold MSC.
+export type SystemCode =
+  | 'mint'
+  | 'burn'
+  | 'escrow'
+  | 'stake_pool'
+  | 'dev_pool'
+  | 'platform_treasury'
+  | 'rewards_pool';
+
 export type Entry = {
   userId?: number | null;
-  account?: 'user' | 'mint' | 'burn' | 'escrow' | 'stake_pool' | 'dev_pool';
+  account?: 'user' | SystemCode;
   delta: number;
 };
 
+export const SUPPLY_CAP = 300000000;
+// Accounts the app needs beyond the ones the first schema shipped with.
+export const EXTRA_SYSTEM_ACCOUNTS: SystemCode[] = ['platform_treasury', 'rewards_pool'];
+// Counter accounts that can never be overdrawn. `mint` mirrors the minted supply (it is
+// negative by design) and `burn` only ever grows, so neither is checked here.
+const NO_OVERDRAFT: SystemCode[] = ['escrow', 'stake_pool', 'dev_pool', 'platform_treasury', 'rewards_pool'];
+
 export function round6(n: number): number {
   return Math.round((n + Number.EPSILON) * 1e6) / 1e6;
+}
+
+// Creates the platform-owned accounts if they are missing. Safe to call on every boot.
+export async function ensureSystemAccounts(env: any): Promise<SystemCode[]> {
+  try {
+    await env.DB.batch(
+      EXTRA_SYSTEM_ACCOUNTS.map((code) =>
+        env.DB.prepare('INSERT OR IGNORE INTO system_accounts (code, balance) VALUES (?, 0)').bind(code)
+      )
+    );
+  } catch (e) {
+    console.error('ensureSystemAccounts', e);
+  }
+  return EXTRA_SYSTEM_ACCOUNTS;
 }
 
 export async function postTx(
@@ -29,6 +61,20 @@ export async function postTx(
   }));
   const sum = round6(entries.reduce((a, e) => a + e.delta, 0));
   if (Math.abs(sum) > 1e-9) throw new Error(`ledger imbalance: ${sum}`);
+
+  // Counter accounts have no CHECK constraint, so the overdraft guard lives here.
+  const debits: Record<string, number> = {};
+  for (const e of entries) {
+    if (e.account !== 'user' && NO_OVERDRAFT.includes(e.account as SystemCode) && e.delta < 0) {
+      debits[e.account] = round6((debits[e.account] || 0) + e.delta);
+    }
+  }
+  for (const code of Object.keys(debits)) {
+    const row = (await env.DB.prepare('SELECT balance FROM system_accounts WHERE code=?').bind(code).first()) as any;
+    if (!row) throw new Error(`missing system account: ${code}`);
+    const bal = round6(row.balance || 0);
+    if (round6(bal + debits[code]) < 0) throw new Error(`insufficient funds in ${code}: balance ${bal}, needs ${-debits[code]}`);
+  }
 
   const stmts: any[] = [];
   stmts.push(
@@ -59,31 +105,52 @@ export async function postTx(
 }
 
 export async function supply(env: any) {
-  const circ = await env.DB.prepare('SELECT COALESCE(SUM(balance), 0) AS total FROM users').first() as any;
-  const accs = await env.DB.prepare('SELECT code, balance FROM system_accounts').all() as any;
+  const circ = (await env.DB.prepare('SELECT COALESCE(SUM(balance), 0) AS total FROM users').first()) as any;
+  const accs = (await env.DB.prepare('SELECT code, balance FROM system_accounts').all()) as any;
   const map: Record<string, number> = {};
   for (const r of accs.results || []) map[r.code] = r.balance;
+  const minted = round6(-(map['mint'] || 0));
   return {
     circulating: round6(circ?.total || 0),
-    minted: round6(-(map['mint'] || 0)),
+    minted,
     burned: round6(map['burn'] || 0),
     escrow: round6(map['escrow'] || 0),
     dev_pool: round6(map['dev_pool'] || 0),
-    cap: 300000000,
+    treasury: round6(map['platform_treasury'] || 0),
+    rewards_pool: round6(map['rewards_pool'] || 0),
+    stake_pool: round6(map['stake_pool'] || 0),
+    cap: SUPPLY_CAP,
+    remaining_to_mint: round6(SUPPLY_CAP - minted),
+    fixed_supply: true,
   };
 }
 
-// Verifies the ledger invariant for every transaction: entries sum to zero.
+// Verifies the ledger invariants:
+//  - every transaction's entries sum to zero;
+//  - circulating + all counter accounts except mint == minted, so nothing was created
+//    outside a transaction and nothing leaked.
 export async function auditLedger(env: any, limit = 50) {
-  const rows = await env.DB.prepare(
+  const rows = (await env.DB.prepare(
     'SELECT tx_id, ROUND(SUM(delta), 6) AS total FROM ledger_entries GROUP BY tx_id HAVING ABS(SUM(delta)) > 0.000001 LIMIT ?'
-  ).bind(limit).all() as any;
-  const count = await env.DB.prepare('SELECT COUNT(*) AS c FROM transactions').first() as any;
-  const entries = await env.DB.prepare('SELECT COUNT(*) AS c FROM ledger_entries').first() as any;
+  ).bind(limit).all()) as any;
+  const count = (await env.DB.prepare('SELECT COUNT(*) AS c FROM transactions').first()) as any;
+  const entries = (await env.DB.prepare('SELECT COUNT(*) AS c FROM ledger_entries').first()) as any;
+  const sup = await supply(env);
+  const systemTotal = round6(sup.circulating + sup.burned + sup.escrow + sup.dev_pool + sup.treasury + sup.rewards_pool + sup.stake_pool);
+  const diff = round6(systemTotal - sup.minted);
   return {
     transactions: count?.c || 0,
     entries: entries?.c || 0,
     imbalanced: rows.results || [],
     balanced: (rows.results || []).length === 0,
+    supply: {
+      minted: sup.minted,
+      cap: sup.cap,
+      circulating: sup.circulating,
+      accounted_total: systemTotal,
+      difference: diff,
+      matches: Math.abs(diff) < 1e-6,
+      fixed: sup.minted === sup.cap,
+    },
   };
 }

@@ -55,13 +55,19 @@ export async function handleEconomy(request: Request, env: any): Promise<Respons
         .bind(userId, day.d, DAILY_REWARD, ip).run();
       if (!claim.meta.changes) return json({ error: 'Already claimed today' }, 400);
 
-      const sup = await supply(env);
-      if (sup.minted + DAILY_REWARD > sup.cap) return json({ error: 'Supply cap reached' }, 400);
-
-      const { txId } = await postTx(env, {
-        kind: 'daily_reward', actorId: userId, refType: 'daily_claim', note: `daily reward ${DAILY_REWARD}`,
-        entries: [{ account: 'mint', delta: -DAILY_REWARD }, { userId, delta: DAILY_REWARD }],
-      });
+      // The supply is fixed, so a reward can only be paid out of the rewards pool.
+      // If the pool cannot cover it, the day's reservation is rolled back.
+      let txId = '';
+      try {
+        const r = await postTx(env, {
+          kind: 'daily_reward', actorId: userId, refType: 'daily_claim', note: `daily reward ${DAILY_REWARD} from rewards pool`,
+          entries: [{ account: 'rewards_pool', delta: -DAILY_REWARD }, { userId, delta: DAILY_REWARD }],
+        });
+        txId = r.txId;
+      } catch (e: any) {
+        await env.DB.prepare('DELETE FROM daily_claims WHERE user_id=? AND claim_day=?').bind(userId, day.d).run();
+        return json({ error: 'The rewards pool is empty right now', code: 'REWARDS_POOL_EMPTY' }, 503);
+      }
       await env.DAILY_REWARD_KV.put(proofKey, JSON.stringify({ userId, usedAt: Date.now() }), { expirationTtl: 86400 });
       await env.DAILY_REWARD_KV.delete(key);
       await env.DB.prepare('INSERT INTO audit_logs (user_id,action,ip,details) VALUES (?,?,?,?)')

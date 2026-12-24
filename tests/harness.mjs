@@ -56,6 +56,18 @@ let schemaErr = '';
     try { await db.prepare(st + ';').run(); } catch (e) { schemaErr += `${String(e.message || e).slice(0, 90)} <-- ${st.slice(0, 50)}\n`; }
   }
 }
+// 9.9.2: the supply is minted once and then fixed. Fund the pools the way
+// /api/admin/treasury/genesis does, so the tests run against a real ledger.
+{
+  const g = 'genesis-local-test';
+  await db.prepare("INSERT INTO transactions (tx_id, kind, note) VALUES (?,?,?)").bind(g, 'genesis', 'test genesis: 300,000,000 MSC').run();
+  await db.prepare("UPDATE system_accounts SET balance = balance + ? WHERE code='mint'").bind(-300000000).run();
+  for (const [code, amt] of [['platform_treasury', 90000000], ['rewards_pool', 200000000], ['dev_pool', 10000000]]) {
+    await db.prepare('UPDATE system_accounts SET balance = balance + ? WHERE code=?').bind(amt, code).run();
+    await db.prepare("INSERT INTO ledger_entries (tx_id, account, delta, balance_after) SELECT ?, ?, ?, balance FROM system_accounts WHERE code=?").bind(g, code, amt, code).run();
+  }
+  await db.prepare("INSERT INTO ledger_entries (tx_id, account, delta, balance_after) SELECT ?, 'mint', ?, balance FROM system_accounts WHERE code='mint'").bind(g, -300000000).run();
+}
 const tables = (await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map((t) => t.name);
 rec('schema', 'schema.sql applies with no error', 'd1 exec', schemaErr ? 'ERR' : 'OK', !schemaErr, schemaErr || `${tables.length} tables`);
 rec('schema', 'daily_claims exists', 'd1', '-', tables.includes('daily_claims'), '');
@@ -234,9 +246,12 @@ await block('p2p', async () => {
   // the same balance cannot back a second offer
   const over = await call('POST', '/api/p2p/offers/create', { token: users[3].token, body: { side: 'sell', amount: 1000, price: 1, payment_method: 'x' } });
   rec('p2p', 'cannot offer more than the free balance', 'POST /api/p2p/offers/create', over.status, over.status === 400, over.json?.error);
-  // a user without KYC cannot trade
-  const noKyc = await call('POST', '/api/p2p/offers/create', { token: users[1].token, body: { side: 'sell', amount: 5, price: 1, payment_method: 'x' } });
+  // a normal user without KYC cannot trade
+  const noKyc = await call('POST', '/api/p2p/offers/create', { token: users[4].token, body: { side: 'sell', amount: 5, price: 1, payment_method: 'x' } });
   rec('p2p', 'KYC level 1 required to open an offer', 'POST /api/p2p/offers/create', noKyc.status, noKyc.status === 403, noKyc.json?.error);
+  // the admin account is exempt from the KYC gate (9.9.2)
+  const adminNoKyc = await call('POST', '/api/p2p/offers/create', { token: users[1].token, body: { side: 'sell', amount: 5000, price: 1, payment_method: 'x' } });
+  rec('p2p', 'admin is exempt from the KYC gate', 'POST /api/p2p/offers/create', adminNoKyc.status, adminNoKyc.status !== 403, adminNoKyc.json?.error || 'passed the gate');
 
   const list = await call('GET', '/api/p2p/offers?side=sell');
   rec('p2p', 'offers list', 'GET /api/p2p/offers', list.status, list.status === 200 && list.json?.offers?.length >= 1, `count=${list.json?.offers?.length}`);
@@ -315,7 +330,7 @@ await block('admin', async () => {
     ['POST', '/api/admin/ad-networks/activate', { name: 'A-ADS' }],
     ['GET', '/api/admin/dev-pool'],
     ['POST', '/api/admin/dev-pool/fund', { amount: 100 }],
-    ['POST', '/api/admin/dev-pool/withdraw', { amount: 10, requireConfirm: true }],
+    ['POST', '/api/admin/dev-pool/withdraw', { amount: 10, requireConfirm: true, toUserId: 2 }],
     ['GET', '/api/admin/kyc/pending'],
     ['POST', '/api/admin/kyc/approve', { userId: 2, approve: true }],
     ['GET', '/api/admin/backup'],

@@ -1,4 +1,4 @@
-import { verifySession } from '../middleware/security';
+import { verifySession, isSuperAdmin } from '../middleware/security';
 
 function json(body: any, status = 200) {
   return Response.json(body, { status });
@@ -71,7 +71,7 @@ export async function handleDisputes(request: Request, env: any): Promise<Respon
         return json({ error: 'Cannot vote on your own dispute' }, 403);
       }
       const witness = await env.DB.prepare('SELECT id FROM witnesses WHERE user_id=? AND is_active=1').bind(me).first();
-      if (!witness && !session.role.includes('witness')) return json({ error: 'Only witnesses can vote' }, 403);
+      if (!witness && !String(session.role || '').includes('witness') && !isSuperAdmin(session)) return json({ error: 'Only witnesses can vote' }, 403);
       await env.DB.prepare('INSERT OR REPLACE INTO dispute_votes (dispute_id, witness_id, vote) VALUES (?,?,?)').bind(disputeId, me, vote).run();
       await env.DB.prepare('UPDATE witnesses SET total_cases=total_cases+1 WHERE user_id=?').bind(me).run();
       return json({ success: true });

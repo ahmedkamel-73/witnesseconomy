@@ -1,6 +1,6 @@
 {
   "name": "witness-economy",
-  "version": "9.9.1",
+  "version": "9.9.2",
   "type": "module",
   "private": true,
   "dependencies": {
