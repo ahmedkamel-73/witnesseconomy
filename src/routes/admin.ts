@@ -60,11 +60,17 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
   const session = await verifySession(token, env);
 
   if (!session || !isSuperAdmin(session)) {
-    return json({ error: 'Forbidden - admin only', code: 'ADMIN_FORBIDDEN' }, 403);
+    return json({ error: 'هذه الصفحة لحساب الإدارة فقط.', code: 'ADMIN_FORBIDDEN' }, 403);
   }
 
   // 2FA setup and verification are the only admin calls allowed before 2FA is proven.
   if (path.endsWith('/2fa/setup') && request.method === 'POST') {
+    // A verified setup must never be replaced: generating a new secret here
+    // would silently break the authenticator the owner already uses.
+    const existing = (await env.DB.prepare('SELECT verified FROM admin_totp_secrets WHERE user_id=?').bind(session.id).first()) as any;
+    if (existing && Number(existing.verified) === 1) {
+      return json({ error: 'المصادقة الثنائية مفعّلة بالفعل. أدخل الكود من تطبيق المصادقة.', code: 'TOTP_ALREADY_ENABLED' }, 409);
+    }
     const secret = generateTOTPSecret();
     const codes = Array.from({ length: 5 }, () => {
       const a = new Uint8Array(4);
@@ -80,8 +86,8 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
   if (path.endsWith('/2fa/verify') && request.method === 'POST') {
     const { code } = await request.json() as any;
     const row = await env.DB.prepare('SELECT * FROM admin_totp_secrets WHERE user_id=?').bind(session.id).first() as any;
-    if (!row) return json({ error: 'No 2FA setup found' }, 404);
-    if (!(await verifyTOTP(row.secret, String(code || '')))) return json({ error: 'Invalid code' }, 400);
+    if (!row) return json({ error: 'لا يوجد إعداد للمصادقة الثنائية على هذا الحساب. ابدأ الإعداد من جديد.', code: 'TOTP_NOT_SET_UP' }, 404);
+    if (!(await verifyTOTP(row.secret, String(code || '')))) return json({ error: 'الكود غير صحيح. تأكد من الساعة في جهازك وحاول مرة أخرى.', code: 'TOTP_INVALID' }, 400);
     await env.DB.batch([
       env.DB.prepare('UPDATE admin_totp_secrets SET verified=1 WHERE user_id=?').bind(session.id),
       env.DB.prepare('UPDATE users SET totp_secret=?, totp_enabled=1 WHERE id=?').bind(row.secret, session.id),
@@ -96,7 +102,7 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
 
   // Everything below this line needs a proven second factor.
   if (!session.totp_verified) {
-    return json({ error: '2FA required for admin actions', code: 'ADMIN_2FA_REQUIRED' }, 403);
+    return json({ error: 'المصادقة الثنائية مطلوبة لعمليات الإدارة. أدخل الكود أولًا.', code: 'ADMIN_2FA_REQUIRED' }, 403);
   }
 
   const schema = await ensureAdminSchema(env);
