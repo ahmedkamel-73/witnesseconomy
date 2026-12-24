@@ -506,7 +506,7 @@ export async function handleMarket(request: Request, env: any): Promise<Response
       if (!r.settled) return json({ error: 'Order already moved' }, 400);
       await env.DB.prepare("UPDATE market_products SET sold = MAX(sold - ?, 0), status = CASE WHEN status='sold_out' THEN 'active' ELSE status END, updated_at=CURRENT_TIMESTAMP WHERE id=?")
         .bind(order.quantity, order.product_id).run();
-      await notify(env, order.seller_id, 'السوق: الطلب اتلغى', `أُلغي الطلب #${id} قبل التسليم، ورُدَّ الضمان إلى المشتري.`, 'warning');
+      await notify(env, order.seller_id, 'السوق: أُلغي الطلب', `أُلغي الطلب #${id} قبل التسليم، ورُدَّ الضمان إلى المشتري.`, 'warning');
       return json({ success: true, refunded: r.amount, txId: r.txId });
     } catch (e: any) {
       console.error('market cancel', e);

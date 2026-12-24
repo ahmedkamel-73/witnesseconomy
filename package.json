@@ -16,13 +16,15 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "build": "tsc --noEmit",
+    "build": "tsc --noEmit && node scripts/check-copy.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:integration": "esbuild src/index.ts --bundle --format=esm --platform=neutral --outfile=dist/worker.js --log-level=error && node tests/harness.mjs",
     "test:e2e": "node tests/e2e.mjs && node tests/e2e-admin.mjs",
     "db:local": "wrangler d1 execute witness-economy-db --local --file=src/db/schema.sql",
     "db:remote": "wrangler d1 execute witness-economy-db --remote --file=src/db/schema.sql",
-    "test:integration:market": "esbuild src/index.ts --bundle --format=esm --platform=neutral --outfile=dist/worker.js --log-level=error && node tests/market-e2e.mjs"
+    "test:integration:market": "esbuild src/index.ts --bundle --format=esm --platform=neutral --outfile=dist/worker.js --log-level=error && node tests/market-e2e.mjs",
+    "check:copy": "node scripts/check-copy.mjs",
+    "check:copy:live": "node scripts/check-copy.mjs --live https://mscapp.us.ci"
   },
   "engines": {
     "node": ">=20"
