@@ -97,7 +97,8 @@
 
     if (qEl) qEl.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 300); });
     document.getElementById('refresh')?.addEventListener('click', (e) => { e.preventDefault(); load(); });
-    document.getElementById('add-btn')?.addEventListener('click', () => {
+    document.getElementById('add-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
       if (!WE.requireLogin()) return;
       location.href = '/market-new';
     });

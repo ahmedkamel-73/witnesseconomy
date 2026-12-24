@@ -27,7 +27,10 @@
 .mkt-price{color:var(--gold);font-weight:800;font-size:15px}
 .mkt-meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;align-items:center}
 .mkt-star{color:var(--gold)}
-.mkt-fab{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--gold);color:#000;border:0;border-radius:999px;padding:14px 22px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.55);z-index:40;cursor:pointer;font-family:inherit}
+.mkt-searchrow{display:flex;gap:10px;align-items:stretch}
+.mkt-searchrow .mkt-search{flex:1;min-width:0}
+.mkt-add{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--gold);color:#000;border-radius:14px;padding:0 14px;font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}
+.mkt-add:active{background:var(--gold2)}
 .mkt-gate{background:#151208;border:1px solid rgba(212,175,55,.45);border-radius:14px;padding:14px 16px;margin:0 0 16px;font-size:13.5px;line-height:1.9}
 .mkt-gate b{color:var(--gold)}
 .mkt-gate ul{margin:8px 0 0;padding-inline-start:18px;color:var(--muted)}
@@ -82,7 +85,7 @@
 .mkt-warn b{color:#f87171}
 .mkt-actions{display:grid;gap:10px;margin-top:4px}
 .mkt-actions .btn,.mkt-actions .btn-outline{width:100%;padding:15px;border-radius:12px;font-size:15px;font-family:inherit}
-.mkt-foot{text-align:center;font-size:12px;color:var(--muted);margin:16px 0 90px;line-height:1.9}
+.mkt-foot{text-align:center;font-size:12px;color:var(--muted);margin:16px 0 8px;line-height:1.9}
 .mkt-empty{text-align:center;color:var(--muted);padding:36px 10px;font-size:14px;line-height:1.9}
 .mkt-photos{display:flex;gap:10px;margin-bottom:8px}
 .mkt-photo-add{width:96px;height:96px;border:1px dashed #3a3a3a;border-radius:14px;background:#111;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;cursor:pointer}
@@ -97,7 +100,3 @@
 /* [hidden] must win over the flex rules above */
 .mkt-photo-prev[hidden]{display:none}
 .mkt-gate[hidden]{display:none}
-/* The «أضف منتج» button floats above the page, so the footer keeps clear of it
-   at every width instead of letting the copyright slide under the button. */
-footer.footer{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
-@media(min-width:760px){footer.footer{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
