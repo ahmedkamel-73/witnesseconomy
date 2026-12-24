@@ -3,36 +3,44 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>إنشاء حساب - Witness Economy</title>
+<title data-i18n="register.title"></title>
 <link rel="stylesheet" href="/css/styles.css">
 <link rel="stylesheet" href="/css/admin.css">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Witness">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="stylesheet" href="/css/responsive.css">
 </head>
 <body>
 <header class="header"><div class="container header-inner">
 <div class="logo">WITNESS <span>ECONOMY</span> v9.9.1</div>
 <nav class="nav">
-<a href="index.html">الرئيسية</a>
-<a href="p2p-market.html">السوق</a>
-<a href="token-explorer.html">العملات</a>
+<a href="index.html" data-i18n="nav.home"></a>
+<a href="p2p-market.html" data-i18n="nav.market"></a>
+<a href="token-explorer.html" data-i18n="nav.tokens"></a>
 <a href="kyc-dashboard.html">KYC</a>
-<a href="witness-dashboard.html">الشهود</a>
-<a href="wallet.html">المحفظة</a>
-<a href="admin.html">الأدمن</a>
+<a href="witness-dashboard.html" data-i18n="nav.witness"></a>
+<a href="wallet.html" data-i18n="nav.wallet"></a>
+<a href="admin.html" data-i18n="nav.admin"></a>
 </nav>
 <div><span id="balance-pill" class="balance-pill">0.00 MSC</span></div>
 </div></header>
 <main class="container" style="padding:24px 0">
-<h1>إنشاء حساب</h1>
+<h1 data-i18n="register.heading"></h1>
 
 <div class="card" style="max-width:480px;margin:0 auto">
-<h2>إنشاء حساب</h2>
+<h2 data-i18n="register.heading"></h2>
 <div style="display:grid;gap:12px;margin-top:16px">
-<input id="reg-user" placeholder="اسم المستخدم (3-20 حرف)">
-<input id="reg-email" type="email" placeholder="البريد الإلكتروني">
-<input id="reg-pass" type="password" placeholder="كلمة المرور (8+ حرف)">
-<button id="reg-btn" class="btn">إنشاء حساب</button>
-<div id="reg-msg" style="color:var(--muted);font-size:13px"></div>
-<p style="font-size:12px;color:var(--muted)">بالتسجيل أنت توافق على الشروط. حساب الأدمن بيتعمل من إعدادات السيرفر.</p>
+<input id="reg-user" data-i18n-placeholder="register.username">
+<input id="reg-email" type="email" data-i18n-placeholder="login.email">
+<input id="reg-pass" type="password" data-i18n-placeholder="register.password">
+<button id="reg-btn" class="btn" data-i18n="register.heading"></button>
+<div id="reg-msg" style="color:var(--muted);font-size:14px"></div>
+<p style="font-size:14px;color:var(--muted)" data-i18n="register.terms"></p>
 </div>
 </div>
 
@@ -40,5 +48,8 @@
 <footer class="footer"><div class="container">© 2026 Witness Economy - Max Supply 300M • Min Stake 30 MSC • Fee 0.1 MSC Burn</div></footer>
 <script src="/js/app.js"></script>
 <script src="/js/auth.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/ui.js" defer></script>
+<script src="/js/pwa.js" defer></script>
 </body>
 </html>
