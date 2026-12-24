@@ -28,3 +28,8 @@
 .card .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .empty{color:var(--muted);text-align:center;padding:14px}
 select{max-width:100%}
+/* action cells stay on one line instead of stacking a full-width select */
+.tbl td.actions{display:table-cell;white-space:nowrap}
+.tbl td.actions select{display:inline-block;width:auto;min-width:104px;max-width:124px;padding:6px;font-size:12px;margin:0 4px 0 0;vertical-align:middle}
+.tbl td.actions .btn-sm{display:inline-block;vertical-align:middle;margin:0 4px 4px 0}
+@media(max-width:640px){.tbl td.actions{white-space:normal}}
