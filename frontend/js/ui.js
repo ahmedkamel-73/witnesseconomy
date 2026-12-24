@@ -130,7 +130,12 @@
       return el;
     };
 
-    add('a', '/settings.html', I18N.t('nav.account'));
+    // some pages already carry their own account/admin link in the nav
+    const staticAccount = nav.querySelector('a[href$="settings.html"], a[data-i18n="nav.account"]');
+    const staticAdmin = nav.querySelector('a[href$="admin.html"]');
+    if (staticAdmin) staticAdmin.style.display = 'none';
+
+    if (!staticAccount) add('a', '/settings.html', I18N.t('nav.account'));
 
     const out = document.createElement('button');
     out.type = 'button';
@@ -157,7 +162,12 @@
         const role = String(u.role || '').toLowerCase();
         const flag = u.is_superadmin;
         if (role === 'superadmin' || flag === 1 || flag === true || flag === '1') {
-          add('a', '/admin.html', I18N.t('nav.admin'));
+          if (staticAdmin) {
+            staticAdmin.style.removeProperty('display');
+            place(staticAdmin);
+          } else {
+            add('a', '/admin.html', I18N.t('nav.admin'));
+          }
         }
       })
       .catch(() => {});
