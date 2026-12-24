@@ -1,7 +1,7 @@
 // Witness Economy service worker.
 // Caches the app shell so the site opens offline. API responses are never
 // cached: every /api/* request goes straight to the network.
-const VERSION = 'witness-shell-9.9.2-1';
+const VERSION = 'witness-shell-9.9.3-1';
 
 const SHELL = [
   '/',
@@ -128,21 +128,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // static files: serve from cache, refresh in the background
+  // static files: network first, cache only as the offline fallback.
+  // Cache-first here meant a fresh deploy kept losing to the copy stored at
+  // install time, so a phone could run yesterday's CSS for days.
   event.respondWith(
     (async () => {
-      const cached = await caches.match(request);
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            caches.open(VERSION).then((cache) => cache.put(request, response.clone())).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => null);
-      if (cached) return cached;
-      const fresh = await network;
-      return fresh || new Response('', { status: 504 });
+      try {
+        const fresh = await fetch(request);
+        if (fresh && fresh.ok) {
+          const cache = await caches.open(VERSION);
+          cache.put(request, fresh.clone()).catch(() => {});
+        }
+        return fresh;
+      } catch {
+        const cached = await caches.match(request);
+        return cached || new Response('', { status: 504 });
+      }
     })()
   );
 });
