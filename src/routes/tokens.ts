@@ -68,23 +68,44 @@ export async function handleToken(request: Request, env: any): Promise<Response>
         }
       }
 
-      const ins = await env.DB.prepare('INSERT INTO tokens (creator_id, name, symbol, total_supply, description) VALUES (?,?,?,?,?)')
-        .bind(userId, cleanName, upper, supplyNum, String(description || '').slice(0, 500)).run();
-      const tokenId = ins.meta.last_row_id as number;
-
-      // The creator actually receives the supply they minted.
-      await env.DB.batch([
-        env.DB.prepare('INSERT INTO token_balances (user_id, token_id, balance) VALUES (?,?,?)').bind(userId, tokenId, supplyNum),
-        env.DB.prepare('INSERT INTO token_stats (token_id, holders, total_supply) VALUES (?,?,?)').bind(tokenId, 1, supplyNum),
-      ]);
-
+      // Charge the fee first: writing the token before the money moves would
+      // hand out a free token whenever the charge fails.
       let txId: string | null = null;
       if (!isAdmin) {
-        const { txId: id } = await postTx(env, {
-          kind: 'token_fee', actorId: userId, refType: 'token', refId: tokenId, note: `fee for ${upper}`,
-          entries: [{ userId, delta: -FEE }, { account: 'burn', delta: FEE }],
-        });
-        txId = id;
+        try {
+          const { txId: id } = await postTx(env, {
+            kind: 'token_fee', actorId: userId, refType: 'token', refId: null, note: `fee for ${upper}`,
+            entries: [{ userId, delta: -FEE }, { account: 'burn', delta: FEE }],
+          });
+          txId = id;
+        } catch (e: any) {
+          return json({ error: String(e?.message || 'Could not charge the fee') }, 400);
+        }
+      }
+
+      let tokenId = 0;
+      try {
+        const ins = await env.DB.prepare('INSERT INTO tokens (creator_id, name, symbol, total_supply, description) VALUES (?,?,?,?,?)')
+          .bind(userId, cleanName, upper, supplyNum, String(description || '').slice(0, 500)).run();
+        tokenId = ins.meta.last_row_id as number;
+        await env.DB.batch([
+          env.DB.prepare('INSERT INTO token_balances (user_id, token_id, balance) VALUES (?,?,?)').bind(userId, tokenId, supplyNum),
+          env.DB.prepare('INSERT INTO token_stats (token_id, holders, total_supply) VALUES (?,?,?)').bind(tokenId, 1, supplyNum),
+        ]);
+      } catch (e: any) {
+        if (txId) {
+          try {
+            await postTx(env, {
+              kind: 'token_fee_reversed', actorId: userId, refType: 'token', refId: null,
+              note: `token ${upper} could not be recorded, fee returned`,
+              entries: [{ account: 'burn', delta: -FEE }, { userId, delta: FEE }],
+            });
+          } catch (e2) { console.error('token fee reversal failed', e2); }
+        }
+        return json({ error: 'Token creation failed, the fee was returned' }, 500);
+      }
+
+      if (!isAdmin && txId) {
         await env.DB.prepare('INSERT INTO burns (user_id, amount, type, description, tx_id) VALUES (?,?,?,?,?)')
           .bind(userId, FEE, 'token_fee', `Burn for token ${upper}`, txId).run();
       }
