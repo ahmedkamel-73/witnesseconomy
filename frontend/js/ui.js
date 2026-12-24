@@ -101,6 +101,29 @@
 
   // Signed-in visitors should not see "login" and "register" in the menu.
   // Everything here is presentation: the token already lives in localStorage.
+  // the coin data page is public and belongs in the menu on every page; one
+  // link here beats editing the header in every html file
+  function coinNav() {
+    const nav = document.querySelector('.header .nav');
+    if (!nav || nav.querySelector('a[href$="coin-data.html"]')) return;
+    const a = document.createElement('a');
+    a.href = 'coin-data.html';
+    a.textContent = I18N.t('nav.coin');
+    a.setAttribute('data-i18n', 'nav.coin');
+    const tokens = nav.querySelector('a[href$="token-explorer.html"]');
+    if (tokens && tokens.parentElement === nav) nav.insertBefore(a, tokens.nextSibling);
+    else nav.appendChild(a);
+  }
+
+
+  // a few headers still print the raw "KYC"; use the translated label instead
+  function kycNav() {
+    const a = document.querySelector('.header .nav a[href$="kyc-dashboard.html"]');
+    if (!a || a.getAttribute('data-i18n')) return;
+    a.setAttribute('data-i18n', 'nav.kyc');
+    a.textContent = I18N.t('nav.kyc');
+  }
+
   function authNav() {
     if (!nav) return;
     nav.querySelectorAll('[data-auth-nav]').forEach((el) => el.remove());
@@ -195,6 +218,8 @@
     trimLogo();
     authGate();
     buildDrawer();
+    coinNav();
+    kycNav();
     authNav();
     wrapTables(document);
     // tables and cards rendered later by the page scripts get the same treatment
