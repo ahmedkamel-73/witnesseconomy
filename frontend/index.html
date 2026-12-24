@@ -30,16 +30,24 @@
 </section>
 
 <div class="grid grid-3">
-  <div class="card" style="grid-column:span 2">
+  <div class="card reward-card" style="grid-column:span 2">
     <h2 data-i18n="index.reward.title"></h2>
     <p style="color:var(--muted);margin:8px 0" data-i18n="index.reward.desc"></p>
-    <div class="progress" style="margin:12px 0"><div id="progress-bar" class="progress-bar" style="width:0%"></div></div>
-    <div id="timer-text" data-i18n="index.reward.pressStart"></div>
-    <div style="margin-top:12px;display:flex;gap:8px">
-      <button id="start-timer-btn" class="btn" data-i18n="index.reward.start"></button>
-      <button id="claim-btn" class="btn" style="display:none" disabled data-i18n="index.reward.wait"></button>
+    <div class="reward-ring-wrap">
+      <svg class="reward-ring" viewBox="0 0 140 140" aria-hidden="true">
+        <circle class="reward-ring-bg" cx="70" cy="70" r="60"></circle>
+        <circle id="reward-ring-fg" class="reward-ring-fg" cx="70" cy="70" r="60"></circle>
+      </svg>
+      <div class="reward-ring-inner">
+        <div id="reward-countdown" class="reward-countdown">--:--:--</div>
+        <div id="reward-state" class="reward-state" data-i18n="reward.untilNext"></div>
+      </div>
     </div>
-    <div style="margin-top:12px;font-size:14px;color:var(--muted)" data-i18n="index.reward.today"></div>
+    <div id="timer-text" class="reward-note" data-i18n="reward.note"></div>
+    <div class="reward-actions">
+      <button id="claim-btn" class="btn reward-claim" data-i18n="reward.claim"></button>
+    </div>
+    <div class="reward-today" data-i18n="index.reward.today"></div>
   </div>
   <div class="card">
     <h3 data-i18n="index.balance.title"></h3>

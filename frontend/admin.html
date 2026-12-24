@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Witness Economy — لوحة الإدارة</title>
-<link rel="stylesheet" href="/css/admin.css?v=9.9.2">
+<title data-i18n="admin.title"></title>
+<link rel="stylesheet" href="/css/admin.css">
 <meta name="theme-color" content="#0a0a0a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,193 +15,26 @@
 </head>
 <body>
 <div id="admin-app">
-<header class="header"><div class="container header-inner">
-  <div class="logo">WITNESS <span>ADMIN</span></div>
-  <nav class="nav">
-    <a href="/index.html">الموقع</a>
-    <a href="/admin.html" class="active">لوحة الإدارة</a>
-    <span id="admin-who" class="who"></span>
-    <button id="admin-logout" class="btn btn-outline">خروج</button>
-  </nav>
-</div></header>
-
-<main class="container" style="padding:20px 0">
-  <div id="admin-guard" class="card" style="text-align:center;padding:36px">جارٍ التحقق من الجلسة…</div>
-
-  <div id="admin-content" style="display:none">
-    <div class="tabs" id="admin-tabs">
-      <button class="tab active" data-tab="overview">نظرة عامة</button>
-      <button class="tab" data-tab="users">المستخدمون</button>
-      <button class="tab" data-tab="treasury">الخزنة</button>
-      <button class="tab" data-tab="market">السوق و الطلبات</button>
-      <button class="tab" data-tab="disputes">النزاعات</button>
-      <button class="tab" data-tab="tx">سجل الحركات</button>
-      <button class="tab" data-tab="errors">الأخطاء</button>
-      <button class="tab" data-tab="witness">الشهود</button>
-      <button class="tab" data-tab="audit">سجل العمليات</button>
-    </div>
-
-    <!-- overview -->
-    <section class="pane active" id="pane-overview">
-      <div class="grid grid-3" id="overview-stats"></div>
-      <div class="card" style="margin-top:16px">
-        <h3>السبلاي الثابت</h3>
-        <div id="supply-box" class="mono"></div>
-      </div>
-      <div class="card" style="margin-top:16px">
-        <h3>سلامة الدفتر</h3>
-        <div id="ledger-box" class="mono"></div>
-      </div>
-    </section>
-
-    <!-- users -->
-    <section class="pane" id="pane-users">
-      <div class="card">
-        <h3>المستخدمون</h3>
-        <div class="filters">
-          <input id="u-q" placeholder="بحث بالاسم أو الإيميل أو الرقم">
-          <select id="u-role"><option value="">كل الأدوار</option><option value="user">user</option><option value="witness">witness</option><option value="superadmin">superadmin</option></select>
-          <select id="u-status"><option value="">الكل</option><option value="active">نشط</option><option value="suspended">موقوف</option></select>
-          <button class="btn" id="u-search">بحث</button>
-        </div>
-        <div class="table-wrap"><table class="tbl" id="users-tbl"></table></div>
-        <div id="users-msg" class="msg"></div>
-      </div>
-    </section>
-
-    <!-- treasury -->
-    <section class="pane" id="pane-treasury">
-      <div class="grid grid-3">
-        <div class="card"><h3>رصيد الخزنة</h3><div class="stat" id="treasury-balance">-</div><div class="hint">حساب نظام منفصل: platform_treasury</div></div>
-        <div class="card"><h3>صندوق المكافآت</h3><div class="stat" id="treasury-rewards">-</div><div class="hint">rewards_pool — المكافأة اليومية و مكافأة KYC و فايدة الستاكينج بتتدفع منه</div></div>
-        <div class="card"><h3>صندوق التطوير</h3><div class="stat" id="treasury-dev">-</div><div class="hint">dev_pool</div></div>
-      </div>
-      <div class="card" style="margin-top:16px">
-        <h3>تحويل من الخزنة</h3>
-        <div class="filters">
-          <select id="tr-target-type"><option value="user">لحساب مستخدم</option><option value="pool">لصندوق</option></select>
-          <input id="tr-user" placeholder="رقم المستخدم (id)">
-          <select id="tr-pool" style="display:none"><option value="rewards_pool">صندوق المكافآت</option><option value="witnesses_pool">صندوق الشهود</option><option value="reserve_pool">صندوق الاحتياطي</option><option value="dev_pool">صندوق التطوير</option><option value="stake_pool">صندوق الستاكينج</option><option value="escrow">الضمان (escrow)</option></select>
-          <input id="tr-amount" placeholder="المبلغ">
-          <input id="tr-reason" placeholder="سبب التحويل (مطلوب)">
-          <button class="btn" id="tr-send">تحويل</button>
-        </div>
-        <div id="tr-msg" class="msg"></div>
-      </div>
-      <div class="card" style="margin-top:16px">
-        <h3>سجل حركات الخزنة</h3>
-        <div class="table-wrap"><table class="tbl" id="treasury-tbl"></table></div>
-      </div>
-    </section>
-
-    <!-- market -->
-    <section class="pane" id="pane-market">
-      <div class="card">
-        <h3>العروض</h3>
-        <div class="filters">
-          <select id="off-status"><option value="">الكل</option><option value="active">نشط</option><option value="completed">مكتمل</option><option value="cancelled">ملغي</option></select>
-          <button class="btn" id="off-refresh">تحديث</button>
-        </div>
-        <div class="table-wrap"><table class="tbl" id="offers-tbl"></table></div>
-        <div id="off-msg" class="msg"></div>
-      </div>
-      <div class="card" style="margin-top:16px">
-        <h3>الطلبات</h3>
-        <div class="filters">
-          <select id="ord-status"><option value="">الكل</option><option value="pending">pending</option><option value="paid">paid</option><option value="disputed">disputed</option><option value="completed">completed</option><option value="cancelled">cancelled</option></select>
-          <button class="btn" id="ord-refresh">تحديث</button>
-        </div>
-        <div class="table-wrap"><table class="tbl" id="orders-tbl"></table></div>
-        <div id="ord-msg" class="msg"></div>
-      </div>
-    </section>
-
-    <!-- disputes -->
-    <section class="pane" id="pane-disputes">
-      <div class="card">
-        <h3>النزاعات</h3>
-        <div class="filters"><button class="btn" id="disp-refresh">تحديث</button></div>
-        <div id="disputes-list"></div>
-        <div id="disp-msg" class="msg"></div>
-      </div>
-    </section>
-
-    <!-- transactions -->
-    <section class="pane" id="pane-tx">
-      <div class="card">
-        <h3>سجل الحركات المالية</h3>
-        <div class="filters">
-          <select id="tx-kind"><option value="">كل الأنواع</option></select>
-          <input id="tx-user" placeholder="رقم المستخدم">
-          <input id="tx-from" placeholder="من تاريخ 2026-12-01">
-          <input id="tx-to" placeholder="إلى تاريخ 2026-12-31">
-          <button class="btn" id="tx-search">بحث</button>
-        </div>
-        <div class="table-wrap"><table class="tbl" id="tx-tbl"></table></div>
-      </div>
-    </section>
-
-    <!-- errors -->
-    <section class="pane" id="pane-errors">
-      <div class="card">
-        <h3>أخطاء السيرفر</h3>
-        <div class="filters"><span class="hint" id="err-24h"></span><button class="btn" id="err-refresh">تحديث</button></div>
-        <div class="table-wrap"><table class="tbl" id="errors-tbl"></table></div>
-      </div>
-    </section>
-
-    <!-- witness model -->
-    <section class="pane" id="pane-witness">
-      <div class="card">
-        <h3>العمليات</h3>
-        <div class="filters">
-          <select id="w-status"><option value="">الكل</option><option value="pending">معلّقة</option><option value="attested">مُثبتة</option><option value="reversed">مرتجعة</option><option value="expired">منتهية</option></select>
-          <button class="btn" id="w-refresh">تحديث</button>
-        </div>
-        <div class="table-wrap"><table class="tbl" id="w-tbl"></table></div>
-      </div>
-      <div class="card" style="margin-top:16px">
-        <h3>الشهادات</h3>
-        <div class="table-wrap"><table class="tbl" id="att-tbl"></table></div>
-      </div>
-      <div class="card" style="margin-top:16px">
-        <h3>عقوبات الشهود</h3>
-        <div class="table-wrap"><table class="tbl" id="pen-tbl"></table></div>
-      </div>
-      <div class="card" style="margin-top:16px">
-        <h3>حجوزات الشهود</h3>
-        <div class="table-wrap"><table class="tbl" id="hold-tbl"></table></div>
-      </div>
-      <div class="card" style="margin-top:16px">
-        <h3>منح تأسيسية لشهود مختارين</h3>
-        <div class="filters">
-          <input id="wg-user" placeholder="رقم المستخدم" inputmode="numeric">
-          <input id="wg-amount" placeholder="المبلغ (مثال 35)" value="35" inputmode="decimal">
-          <input id="wg-reason" placeholder="سبب المنح (مطلوب)">
-          <button class="btn" id="wg-send">منح من صندوق الشهود</button>
-        </div>
-        <div class="hint">بيتحرك من witnesses_pool لحساب المستخدم بقيد مسجل، و بيتسجل في سجل العمليات.</div>
-        <div class="msg" id="wg-msg"></div>
-      </div>
-    </section>
-
-    <!-- audit -->
-    <section class="pane" id="pane-audit">
-      <div class="card">
-        <h3>سجل عمليات الأدمن</h3>
-        <div class="filters">
-          <input id="au-action" placeholder="نوع العملية">
-          <input id="au-user" placeholder="رقم المستخدم">
-          <button class="btn" id="au-search">بحث</button>
-        </div>
-        <div class="table-wrap"><table class="tbl" id="audit-tbl"></table></div>
-      </div>
-    </section>
-  </div>
+<header class="header"><div class="container header-inner"><div class="logo">WITNESS <span data-i18n="nav.admin"></span></div><nav class="nav"><a href="index.html" data-i18n="nav.site"></a><a href="admin.html" class="active" data-i18n="nav.admin"></a></nav><button id="admin-logout" class="btn btn-outline" data-i18n="nav.logout"></button></div></header>
+<main class="container" style="padding:24px 0">
+<div id="admin-guard" style="text-align:center;padding:40px"><span data-i18n="admin.guard"></span></div>
+<div id="admin-content" style="display:none">
+<div class="grid grid-3" style="margin-bottom:16px">
+<div class="card"><h3 data-i18n="admin.users"></h3><div id="stat-users" style="font-size:28px">-</div></div>
+<div class="card"><h3 data-i18n="admin.offers"></h3><div id="stat-offers" style="font-size:28px">-</div></div>
+<div class="card"><h3 data-i18n="admin.orders"></h3><div id="stat-orders" style="font-size:28px">-</div></div>
+<div class="card"><h3 data-i18n="admin.burned"></h3><div id="stat-burned" style="font-size:28px">-</div><div id="stat-deflation" style="font-size:14px;color:var(--muted)"></div></div>
+<div class="card"><h3 data-i18n="admin.activeWitnesses"></h3><div id="stat-witnesses" style="font-size:28px">-</div></div>
+<div class="card"><h3 data-i18n="admin.circulating"></h3><div id="stat-circulating" style="font-size:28px">-</div></div>
+</div>
+<div class="card"><h3 data-i18n="witness.open.title"></h3><div style="display:flex;gap:8px;margin:12px 0"><input id="dispute-search" data-i18n-placeholder="admin.search"><button id="dispute-refresh" class="btn" data-i18n="common.refresh"></button></div><div id="disputes-list"></div><div id="disputes-empty" style="color:var(--muted);text-align:center;padding:20px" data-i18n="admin.noOpenDisputes"></div></div>
+<div class="card" style="margin-top:16px"><h3 data-i18n="admin.burnLog"></h3><div id="burns-list"></div></div>
+<div class="card" style="margin-top:16px"><h3 data-i18n="admin.auditLog"></h3><div id="audit-list"></div></div>
+<div class="card" style="margin-top:16px"><h3 data-i18n="admin.backup"></h3><button id="backup-btn" class="btn" data-i18n="admin.download"></button><div id="backup-msg" style="font-size:14px;color:var(--muted)"></div></div>
+</div>
 </main>
 </div>
-<script src="/js/app.js"></script>
-<script src="/js/admin-dashboard.js?v=9.9.2"></script>
+<script src="/js/app.js"></script><script src="/js/admin-dashboard.js"></script>
 <script src="/js/i18n.js"></script>
 <script src="/js/ui.js" defer></script>
 <script src="/js/pwa.js" defer></script>
