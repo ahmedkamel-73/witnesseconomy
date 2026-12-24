@@ -64,3 +64,27 @@ input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--bor
     text-align: end;
   }
 }
+
+/* long-form cards (whitepaper, terms, privacy, faq): the reset zeroes every
+   margin, so the paragraphs ran together, and a wide screen gave a line of
+   about 150 characters. Give them air and a readable measure. */
+.longform > h2 + p,
+.longform > h3 + p {
+  margin-top: 8px;
+}
+.longform > p + p {
+  margin-top: 14px;
+}
+.longform > p {
+  line-height: 1.8;
+}
+@media (min-width: 861px) {
+  .longform {
+    max-width: 76ch;
+    margin-inline: auto;
+  }
+  .longform > p {
+    max-width: 70ch;
+    margin-inline: auto;
+  }
+}
