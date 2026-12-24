@@ -1,0 +1,84 @@
+# Witness Economy 9.9.1 — Cloudflare Workers configuration
+#
+# Deploy path: Workers Builds (Git) or `npx wrangler deploy`.
+# Every binding name below is the exact name the code reads from `env`.
+# Resource ids belong to an account: replace them with the ids from your own
+# dashboard if you create the resources fresh (see DEPLOY.md step 1).
+
+name = "witness-economy"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# `npm run build` is a typecheck (tsc --noEmit); wrangler does the bundling.
+[build]
+command = "npm run build"
+
+[vars]
+ENV = "production"
+# Keep "false". Set "true" for the single deploy where you create your own admin,
+# then set it back and redeploy. Otherwise the first visitor to register is admin.
+BOOTSTRAP_ADMIN = "false"
+TOKEN_FEE = "0.1"
+TOKEN_MAX_PER_USER = "3"
+TOKEN_COOLDOWN_DAYS = "90"
+TOKEN_MIN_STAKE = "30"
+
+# --- D1 -------------------------------------------------------------------
+[[d1_databases]]
+binding = "DB"
+database_name = "witness-economy-db"
+database_id = "e775ab60-f51f-43cb-a904-6eebae8f16b3"
+
+# --- KV (4 namespaces, each with its own id) ------------------------------
+[[kv_namespaces]]
+binding = "SESSION_KV"
+id = "640681023a4d4d5fbdab20d2a5192fb7"
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT_KV"
+id = "49f3dbd90bc547b496715e3fa330ad7f"
+
+[[kv_namespaces]]
+binding = "DAILY_REWARD_KV"
+id = "156c02e9206347bdab3c9c4caa68698c"
+
+[[kv_namespaces]]
+binding = "EMAIL_OTP_KV"
+id = "4f6a848499544649ba83896db0f13260"
+
+# --- R2 (2 buckets) -------------------------------------------------------
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "witness-economy-r2"
+
+[[r2_buckets]]
+binding = "KYC_BUCKET"
+bucket_name = "witness-economy-kyc"
+
+# --- Durable Objects ------------------------------------------------------
+[[durable_objects.bindings]]
+name = "P2POrderRoom"
+class_name = "P2POrderRoom"
+
+[[migrations]]
+tag = "v1"
+new_classes = ["P2POrderRoom"]
+
+# --- Cron (daily backup + cleanup + ledger audit) -------------------------
+[triggers]
+crons = ["0 2 * * *"]
+
+# --- Static site (22 pages) served by the Worker through env.ASSETS -------
+# No build step: the files in ./frontend are the site.
+[assets]
+directory = "./frontend"
+binding = "ASSETS"
+
+# Secrets (set with `wrangler secret put NAME`, never in this file):
+#   ENCRYPTION_KEY     required for KYC Level 2 document encryption (32+ chars)
+#   RESEND_API_KEY     optional: real verification / reset emails
+#   SMS_WEBHOOK_URL    optional: POST {to, message} to send the phone OTP
+#   SMS_WEBHOOK_TOKEN  optional bearer for that webhook
+#   TURNSTILE_SECRET   optional, only with TURNSTILE_ENABLED = "true"
+#   TELEGRAM_BOT_TOKEN optional: Telegram sign-in and account linking
