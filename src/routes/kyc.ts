@@ -133,9 +133,11 @@ export async function handleKYC(request: Request, env: any): Promise<Response> {
         .bind(session.id, fn, ivToBase64(iv)).run();
       // Witnesses judge identity; tell them there is something to review.
       const { notifyWitnesses } = await import('./push');
+      const pendingKycRow = (await env.DB.prepare("SELECT COUNT(*) AS c FROM kyc_level2 WHERE status='pending'").first()) as any;
+      const pendingKyc = Number(pendingKycRow?.c || 0);
       await notifyWitnesses(env, {
         title: 'توثيق جديد بانتظار شهود',
-        body: 'مستند هوية بانتظار 3 شهادات للمراجعة',
+        body: pendingKyc > 1 ? `${pendingKyc} توثيقات بانتظار شهادتك` : 'مستند هوية بانتظار 3 شهادات للمراجعة',
         url: '/witness-desk',
       }, [session.id]);
       return json({ success: true, fileName: fn });

@@ -376,9 +376,11 @@ export async function handleWitness(request: Request, env: any): Promise<Respons
     const installment = await paySignupInstallment(env, me, 'witnessed operation');
     // Tell the witnesses on duty. A push that fails changes nothing: the queue
     // in the page is the source of truth.
+    const pendingRow = (await env.DB.prepare("SELECT COUNT(*) AS c FROM transfers WHERE status='pending' AND expires_at > datetime('now')").first()) as any;
+    const pendingCount = Number(pendingRow?.c || 0);
     await notifyWitnesses(env, {
       title: 'عملية جديدة بانتظار شهود',
-      body: `${amount} MSC بانتظار 3 شهادات — تنتهي بعد 24 ساعة`,
+      body: pendingCount > 1 ? `${pendingCount} عمليات بانتظار شهادتك — آخرها ${amount} MSC` : `${amount} MSC بانتظار 3 شهادات — تنتهي بعد 24 ساعة`,
       url: '/witness-desk',
     }, [me, to]);
     return json({ success: true, transferId: ins.meta.last_row_id, ref, amount, gas: GAS_FEE, status: 'pending', expires_at: exp.d, txId, signup_installment: installment });

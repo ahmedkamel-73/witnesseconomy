@@ -266,7 +266,7 @@
           if (amt === null) return;
           body.buyerAmount = Number(amt);
         }
-        body.reason = prompt('سبب القرار (يُسجَّل)؟') || 'admin ruling';
+        body.reason = prompt('سبب القرار (يُسجَّل)؟') || 'قرار المشرف';
         if (!confirm('تنفيذ القرار و توزيع الضمان؟')) return;
         const r = await WE.api('/api/admin/disputes/resolve', { method: 'POST', body });
         msg('disp-msg', r.ok ? `تم: للمشتري ${fmt(r.data.buyer_amount)} · للبائع ${fmt(r.data.seller_amount)}` : (r.data.error || 'فشل'), r.ok);
@@ -391,7 +391,7 @@
       table($('auto-tbl'), ['المستخدم', 'النوع', 'السبب', 'الحالة', 'الوقت', ''], rows);
       $('auto-tbl').querySelectorAll('[data-aa]').forEach((b) => {
         b.onclick = async () => {
-          const reason = prompt('سبب إلغاء الإجراء الأوتوماتيك؟') || 'admin release';
+          const reason = prompt('سبب إلغاء الإجراء الأوتوماتيك؟') || 'إفراج المشرف';
           const r = await WE.api('/api/admin/auto-actions/release', { method: 'POST', body: { id: Number(b.dataset.aa), reason } });
           msg('auto-msg', r.ok ? 'تم الإلغاء' : (r.data.error || 'فشل'), r.ok);
           loadWitness();

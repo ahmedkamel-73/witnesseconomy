@@ -11,7 +11,7 @@
 <body>
 <header class="header"><div class="container header-inner">
   <div class="logo">WITNESS <span>DESK</span></div>
-  <nav class="nav"><a href="/index.html">الموقع</a><a href="/wallet.html">المحفظة</a><a href="/witness-desk.html" class="active">مكتب الشهود</a></nav>
+  <nav class="nav"><a href="/index.html">الموقع</a><a href="/wallet.html">المحفظة</a><a href="/witness-desk.html" class="active">مكتب الشهود</a><button class="btn btn-sm btn-outline" id="wd-refresh">تحديث</button></nav>
 </div></header>
 <main class="container" style="padding:20px 0">
   <div class="card" id="wd-status"><h3>حالتي كشاهد</h3><div id="wd-info" class="hint">جارٍ التحميل…</div></div>
@@ -40,7 +40,6 @@
 
   <div class="card" style="margin-top:16px">
     <h3>عمليات بانتظار الشهادة</h3>
-    <div class="filters"><button class="btn btn-outline" id="wd-refresh">تحديث</button></div>
     <div id="wd-queue"></div>
     <div class="msg" id="wd-queue-msg"></div>
   </div>
@@ -58,7 +57,6 @@
 
   <div class="card" style="margin-top:16px">
     <h3>توثيقات بانتظار شهادة الشهود</h3>
-    <div class="filters"><button class="btn btn-outline" id="wd-kyc-refresh">تحديث</button></div>
     <div id="wd-kyc"></div>
     <div class="msg" id="wd-kyc-msg"></div>
   </div>
@@ -75,10 +73,17 @@
   const fmt = (n) => (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
   const esc = (s) => WE.esc(s);
   const say = (id, t, ok) => { const el = $(id); if (el) { el.textContent = t || ''; el.style.color = ok ? 'var(--gold)' : '#f87171'; } };
+  function needLogin() {
+    const main = document.querySelector('main');
+    if (!main || document.getElementById('wd-login')) return;
+    main.innerHTML = '<div class="card" id="wd-login"><h3>يلزم تسجيل الدخول</h3>' +
+      '<p class="hint">سجّل الدخول أولًا لعرض مكتب الشهود والطابور وأحكام الشهادة.</p>' +
+      '<a class="btn" href="/login">تسجيل الدخول</a></div>';
+  }
 
   async function loadStatus() {
     const r = await WE.api('/api/witness/status');
-    if (!r.ok) { $('wd-info').textContent = r.data.error || 'تعذر التحميل'; return; }
+    if (!r.ok) { if (r.status === 401) { needLogin(); return; } $('wd-info').textContent = 'تعذر تحميل حالتك. حاول التحديث.'; return; }
     const d = r.data;
     $('wd-info').innerHTML = [
       `الحجز: <b>${fmt(d.hold)}</b> MSC (الحد الأدنى ${d.min_hold})`,
@@ -93,7 +98,7 @@
   async function loadQueue() {
     const r = await WE.api('/api/witness/queue');
     const el = $('wd-queue');
-    if (!r.ok) { el.innerHTML = `<p class="hint">${esc(r.data.error || '')}</p>`; return; }
+    if (!r.ok) { el.innerHTML = `<p class="hint">${r.status === 401 ? 'سجّل الدخول أولًا لعرض الطابور.' : 'تعذر تحميل الطابور. حاول التحديث.'}</p>`; return; }
     const rows = r.data.queue || [];
     if (!rows.length) { el.innerHTML = '<p class="empty">لا توجد عمليات بانتظار الشهادة</p>'; return; }
     el.innerHTML = rows.map((t) => `<div class="card inner">
@@ -117,7 +122,7 @@
 
   async function loadMine() {
     const r = await WE.api('/api/transfers/mine');
-    if (!r.ok) return;
+    if (!r.ok) { $('wd-mine').innerHTML = `<tbody><tr><td class="empty">${r.status === 401 ? 'سجّل الدخول أولًا لعرض عملياتك.' : 'تعذر تحميل عملياتك.'}</td></tr></tbody>`; return; }
     const rows = (r.data.transfers || []).map((t) => `<tr>
       <td>${Number(t.id)}</td>
       <td>${esc(t.from_name || '')} ← ${esc(t.to_name || '')}</td>
@@ -223,8 +228,7 @@
     say('wd-push-msg', r.ok ? `تم الإرسال: ${JSON.stringify(r.data.results)}` : (r.data.error || 'فشل'), r.ok);
   };
 
-  $('wd-kyc-refresh').onclick = loadKycQueue;
-  $('wd-refresh').onclick = () => { loadQueue(); loadStatus(); loadMine(); loadKycQueue(); };
+  $('wd-refresh').onclick = () => { loadStatus(); loadQueue(); loadMine(); loadKycQueue(); };
   document.addEventListener('DOMContentLoaded', () => { if (!WE.getToken()) { location.href = '/login'; return; } loadStatus(); loadQueue(); loadMine(); loadKycQueue(); });
 })();
 </script>
