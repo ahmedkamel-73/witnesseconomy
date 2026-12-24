@@ -661,3 +661,17 @@ select.lang-select {
   color: var(--muted);
   line-height: 1.7;
 }
+
+
+/* ---- p2p filters ------------------------------------------------------ */
+/* styles.css gives every field width:100%, which stacked the three filters
+   into three rows even on a wide screen */
+@media (min-width: 861px) {
+  #p2p-side,
+  #p2p-method,
+  #p2p-search {
+    width: auto;
+    flex: 1 1 160px;
+    min-width: 140px;
+  }
+}
