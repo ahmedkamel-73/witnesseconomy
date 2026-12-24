@@ -339,8 +339,7 @@
           <div><span>${t('shop.sellerLabel')}</span><b>${esc(o.seller_name || '-')}</b></div>
           <div><span>${t('shop.buyerLabel')}</span><b>${esc(o.buyer_name || '-')}</b></div>
         </div>
-        <div class="mkt-actions">${actions.join('')}</div>
-        <p class="mkt-foot">${t('shop.directNote')}</p>`;
+        <div class="mkt-actions">${actions.join('')}</div>`;
 
       document.getElementById('confirm')?.addEventListener('click', () => act('/api/market/orders/confirm', t('shop.confirmed')));
       document.getElementById('deliver')?.addEventListener('click', () => act('/api/market/orders/deliver', t('shop.delivered')));
