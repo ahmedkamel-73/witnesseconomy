@@ -6,8 +6,8 @@
     if (b.ok) {
       const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
       set('wallet-balance', `${WE.money(b.data.balance)} MSC`);
-      set('wallet-available', `${WE.money(b.data.available)} MSC`);
-      set('wallet-reserved', `${WE.money(b.data.in_escrow)} MSC`);
+      set('wallet-available', WE.money(b.data.available));
+      set('wallet-reserved', WE.money(b.data.in_escrow));
       const tokensEl = document.getElementById('wallet-tokens');
       if (tokensEl) {
         const list = b.data.tokens || [];
