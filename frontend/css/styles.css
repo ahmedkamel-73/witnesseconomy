@@ -48,3 +48,19 @@ input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--bor
   .kpi-grid { grid-template-columns: repeat(4, 1fr); }
 }
 .coin-time{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* movements rows: the amount sits next to its kind, the time alone on the far
+   side, so the eye does not have to jump over an empty middle column */
+@media (min-width: 861px) {
+  #coin-movements .coin-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 14px;
+  }
+  #coin-movements .coin-row b {
+    text-align: start;
+  }
+  #coin-movements .coin-time {
+    text-align: end;
+  }
+}
