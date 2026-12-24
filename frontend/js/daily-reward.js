@@ -96,5 +96,17 @@
 
   btn.addEventListener('click', claim);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
-  startTicking();
+
+  // this script runs before js/i18n.js, so the first paint waits for the
+  // dictionary to exist; otherwise the labels show raw keys
+  function start() {
+    startTicking();
+    let tries = 0;
+    const again = setInterval(() => {
+      tries += 1;
+      if (I18N.t('reward.claim') !== 'reward.claim' || tries > 20) { clearInterval(again); paint(); }
+    }, 100);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })();
