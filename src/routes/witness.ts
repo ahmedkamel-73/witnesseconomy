@@ -4,6 +4,7 @@
 import { verifySession, isSuperAdmin } from '../middleware/security';
 import { postTx, round6 } from '../utils/ledger';
 import { decryptString } from '../utils/secrets';
+import { notifyWitnesses } from './push';
 
 const WITNESSES_NEEDED = 3;
 const WITNESS_REWARD = 0.01;
@@ -373,6 +374,13 @@ export async function handleWitness(request: Request, env: any): Promise<Respons
     await env.DB.prepare('INSERT INTO audit_logs (user_id,action,ip,details) VALUES (?,?,?,?)')
       .bind(me, 'transfer_created', ip, JSON.stringify({ transferId: ins.meta.last_row_id, ref, to, amount, gas: GAS_FEE, txId })).run();
     const installment = await paySignupInstallment(env, me, 'witnessed operation');
+    // Tell the witnesses on duty. A push that fails changes nothing: the queue
+    // in the page is the source of truth.
+    await notifyWitnesses(env, {
+      title: 'عملية جديدة محتاجة شهود',
+      body: `${amount} MSC بانتظار 3 شهادات — تنتهي بعد 24 ساعة`,
+      url: '/witness-desk',
+    }, [me, to]);
     return json({ success: true, transferId: ins.meta.last_row_id, ref, amount, gas: GAS_FEE, status: 'pending', expires_at: exp.d, txId, signup_installment: installment });
   }
 

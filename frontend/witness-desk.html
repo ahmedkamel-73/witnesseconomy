@@ -46,6 +46,17 @@
   </div>
 
   <div class="card" style="margin-top:16px">
+    <h3>الإشعارات</h3>
+    <div class="hint">لما تتنشر عملية أو يتحط توثيق في الطابور، يوصلك إشعار على الجهاز. اختياري — الطابور تحت موجود دايمًا.</div>
+    <div class="filters">
+      <button class="btn" id="wd-push-on">فعّل الإشعارات</button>
+      <button class="btn btn-outline" id="wd-push-off">إلغاء</button>
+      <button class="btn btn-outline" id="wd-push-test">إشعار تجريبي</button>
+    </div>
+    <div class="msg" id="wd-push-msg"></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
     <h3>توثيقات بانتظار شهادة الشهود</h3>
     <div class="filters"><button class="btn btn-outline" id="wd-kyc-refresh">تحديث</button></div>
     <div id="wd-kyc"></div>
@@ -171,6 +182,46 @@
       };
     });
   }
+
+  function b64ToUint8(base64) {
+    const pad = '='.repeat((4 - (base64.length % 4)) % 4);
+    const raw = atob((base64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  async function pushOn() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      return say('wd-push-msg', 'المتصفح ده مش بيدعم الإشعارات — الطابور شغال عادي.');
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return say('wd-push-msg', 'الإشعارات مرفوضة من المتصفح — الطابور شغال عادي.');
+      const reg = await navigator.serviceWorker.ready;
+      const keyRes = await WE.api('/api/push/key', { auth: false });
+      if (!keyRes.ok) return say('wd-push-msg', 'تعذر جلب مفتاح الإشعارات');
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToUint8(keyRes.data.publicKey) });
+      const r = await WE.api('/api/push/subscribe', { method: 'POST', body: sub.toJSON() });
+      say('wd-push-msg', r.ok ? 'تم تفعيل الإشعارات على الجهاز ده.' : (r.data.error || 'فشل التسجيل'), r.ok);
+    } catch (e) {
+      say('wd-push-msg', 'تعذر تفعيل الإشعارات: ' + (e && e.message ? e.message : e));
+    }
+  }
+  async function pushOff() {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) { await WE.api('/api/push/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); }
+      else await WE.api('/api/push/unsubscribe', { method: 'POST', body: {} });
+      say('wd-push-msg', 'تم إلغاء الإشعارات.', true);
+    } catch (e) { say('wd-push-msg', 'تعذر الإلغاء'); }
+  }
+  $('wd-push-on').onclick = pushOn;
+  $('wd-push-off').onclick = pushOff;
+  $('wd-push-test').onclick = async () => {
+    const r = await WE.api('/api/push/test', { method: 'POST', body: {} });
+    say('wd-push-msg', r.ok ? `تم الإرسال: ${JSON.stringify(r.data.results)}` : (r.data.error || 'فشل'), r.ok);
+  };
 
   $('wd-kyc-refresh').onclick = loadKycQueue;
   $('wd-refresh').onclick = () => { loadQueue(); loadStatus(); loadMine(); loadKycQueue(); };

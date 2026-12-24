@@ -1,7 +1,7 @@
 // Witness Economy service worker.
 // Caches the app shell so the site opens offline. API responses are never
 // cached: every /api/* request goes straight to the network.
-const VERSION = 'witness-shell-9.9.3-1';
+const VERSION = 'witness-shell-9.9.5-1';
 
 const SHELL = [
   '/',
@@ -146,4 +146,35 @@ self.addEventListener('fetch', (event) => {
       }
     })()
   );
+});
+
+// --- Web Push (9.9.5) ---------------------------------------------------
+// Notifications are an extra: if the browser cannot show them the witness
+// still sees the queue on /witness-desk.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
+  const title = data.title || 'Witness Economy';
+  const options = {
+    body: data.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/favicon-32.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: 'witness-queue',
+    data: { url: data.url || '/witness-desk' },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || '/witness-desk';
+  event.waitUntil((async () => {
+    const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of all) {
+      if (c.url.includes(target) && 'focus' in c) return c.focus();
+    }
+    return clients.openWindow(target);
+  })());
 });

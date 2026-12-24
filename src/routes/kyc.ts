@@ -131,6 +131,13 @@ export async function handleKYC(request: Request, env: any): Promise<Response> {
       ).bind(session.id, fn).run();
       await env.DB.prepare('INSERT OR REPLACE INTO kyc_files (user_id,file_name,iv,created_at) VALUES (?,?,?,CURRENT_TIMESTAMP)')
         .bind(session.id, fn, ivToBase64(iv)).run();
+      // Witnesses judge identity; tell them there is something to review.
+      const { notifyWitnesses } = await import('./push');
+      await notifyWitnesses(env, {
+        title: 'توثيق جديد محتاج شهود',
+        body: 'مستند هوية بانتظار 3 شهادات للمراجعة',
+        url: '/witness-desk',
+      }, [session.id]);
       return json({ success: true, fileName: fn });
     } catch (e: any) {
       console.error('kyc upload', e);
