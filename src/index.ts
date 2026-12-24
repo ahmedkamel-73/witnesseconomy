@@ -88,7 +88,17 @@ app.all('/api/push/*', async (c) => handlePush(c.req.raw, c.env));
 app.all('/api/wallet/*', async (c) => handleWalletAddress(c.req.raw, c.env));
 app.get('/api/notifications', async (c) => listNotifications(c));
 app.get('/api/transactions', async (c) => listTransactions(c));
-app.get('*', async (c) => c.env.ASSETS.fetch(c.req.raw));
+app.get('*', async (c) => {
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  // Cloudflare's own 404 page is English and unbranded: serve ours instead.
+  if (res.status === 404 && !c.req.path.startsWith('/api/')) {
+    try {
+      const page = await c.env.ASSETS.fetch(new URL('/404.html', c.req.url).toString());
+      if (page.ok) return new Response(page.body, { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    } catch (e) { console.error('404 page', e); }
+  }
+  return res;
+});
 
 export default {
   fetch: (request: Request, env: Env, ctx: ExecutionContext) => app.fetch(request, env, ctx),
