@@ -34,10 +34,11 @@
 
 <div class="grid grid-3">
 <div class="card"><h3 data-i18n="wallet.balance"></h3><div id="wallet-balance" style="font-size:28px">0.00 MSC</div><p style="font-size:14px;color:var(--muted)"><span data-i18n="wallet.available"></span> <span id="wallet-available">0</span> · <span data-i18n="wallet.reserved"></span> <span id="wallet-reserved">0</span></p></div>
-<div class="card"><h3 data-i18n="wallet.staking"></h3><div><span data-i18n="wallet.staked"></span> <span id="wallet-staking">0</span> MSC</div><button id="wallet-stake-btn" class="btn" style="margin-top:8px" data-i18n="wallet.stakeBtn"></button></div>
+<div class="card" data-requires-auth><h3 data-i18n="wallet.staking"></h3><div><span data-i18n="wallet.staked"></span> <span id="wallet-staking">0</span> MSC</div><button id="wallet-stake-btn" class="btn" style="margin-top:8px" data-i18n="wallet.stakeBtn"></button></div>
 <div class="card"><h3 data-i18n="wallet.myTokens"></h3><div id="wallet-tokens" data-i18n="wallet.noTokens"></div></div>
 </div>
-<div class="card" style="margin-top:16px"><h3 data-i18n="wallet.ledger"></h3><div id="wallet-burns"><span data-i18n="common.loading"></span></div></div>
+<div class="card" style="margin-top:16px" data-requires-auth><h3 data-i18n="wallet.ledger"></h3><div id="wallet-burns"><span data-i18n="common.loading"></span></div></div>
+<div class="card" data-guest-only hidden style="text-align:center"><p data-i18n="auth.walletGuest"></p><a class="btn" href="/login.html" data-i18n="common.signIn"></a></div>
 
 </main>
 <footer class="footer"><div class="container"><span data-i18n="footer.lineLong"></span></div></footer>
