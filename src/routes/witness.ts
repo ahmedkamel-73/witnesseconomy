@@ -243,8 +243,11 @@ export async function handleWitness(request: Request, env: any): Promise<Respons
     if (to === me) return json({ error: 'Cannot send to yourself' }, 400);
     if (!(amount > 0)) return json({ error: 'amount must be positive' }, 400);
     if (!admin) {
-      const k = (await env.DB.prepare('SELECT COUNT(*) AS c FROM kyc_level1 WHERE user_id=? AND verified=1').bind(me).first()) as any;
-      if (!num(k?.c)) return json({ error: 'KYC Level 1 required - verify your phone first' }, 403);
+      // Either the phone step (kyc_level1) or a KYC level an admin granted counts.
+      const k = (await env.DB.prepare(
+        "SELECT (SELECT COUNT(*) FROM kyc_level1 WHERE user_id=? AND verified=1) AS v1, (SELECT kyc_level FROM users WHERE id=?) AS lvl"
+      ).bind(me, me).first()) as any;
+      if (!num(k?.v1) && num(k?.lvl) < 1) return json({ error: 'KYC Level 1 required - verify your phone first' }, 403);
     }
     const target = (await env.DB.prepare('SELECT id, username, balance, role, is_superadmin FROM users WHERE id=?').bind(to).first()) as any;
     if (!target) return json({ error: 'Recipient not found' }, 404);
