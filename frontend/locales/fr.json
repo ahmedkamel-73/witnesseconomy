@@ -436,7 +436,7 @@
   "verify.title": "Confirmation de l'e-mail — Witness Economy",
   "wallet.available": "Disponible :",
   "wallet.availableLine": "Disponible : 0 · Bloqué : 0",
-  "wallet.balance": "Solde MSC",
+  "wallet.balance": "Votre solde",
   "wallet.heading": "Mon portefeuille",
   "wallet.ledger": "Historique des mouvements",
   "wallet.myTokens": "Mes jetons",
