@@ -1,7 +1,7 @@
 // Witness Economy service worker.
 // Caches the app shell so the site opens offline. API responses are never
 // cached: every /api/* request goes straight to the network.
-const VERSION = 'witness-shell-9.9.5-2';
+const VERSION = 'witness-shell-9.9.5-3';
 
 const SHELL = [
   '/',
