@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مستكشف التوكنات - Witness Economy</title>
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<header class="header"><div class="container header-inner">
+<div class="logo">WITNESS <span>ECONOMY</span> v9.9.1</div>
+<nav class="nav">
+<a href="index.html">الرئيسية</a>
+<a href="p2p-market.html">السوق</a>
+<a href="token-explorer.html">العملات</a>
+<a href="kyc-dashboard.html">KYC</a>
+<a href="witness-dashboard.html">الشهود</a>
+<a href="wallet.html">المحفظة</a>
+<a href="admin.html">الأدمن</a>
+</nav>
+<div><span id="balance-pill" class="balance-pill">0.00 MSC</span></div>
+</div></header>
+<main class="container" style="padding:24px 0">
+<h1>Token Factory</h1>
+
+<div class="card">
+<div style="display:flex;gap:12px;flex-wrap:wrap">
+<input id="token-search" placeholder="بحث بالـ Symbol...">
+<button id="token-refresh" class="btn">تحديث</button>
+</div>
+<div id="token-empty" style="display:none;text-align:center;padding:40px;color:var(--muted)">مفيش توكنات لسه - أنشئ أول توكن</div>
+<div id="token-list" class="grid grid-3" style="margin-top:16px"></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>أنشئ توكنك - Fee 0.1 MSC Burn</h3>
+<p style="font-size:13px;color:var(--muted)">لازم 30 MSC Staked • Max 3 توكنات مدى الحياة • التوكن 2 بعد 45 يوم + 10 Holders • التوكن 3 بعد 90 يوم + 50 Holders</p>
+<div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:12px">
+<input id="token-name" placeholder="اسم التوكن">
+<input id="token-symbol" placeholder="SYMBOL (2-10 حروف)">
+<input id="token-supply" type="number" placeholder="إجمالي العرض">
+<input id="token-desc" placeholder="وصف (اختياري)">
+<button id="token-create" class="btn">إنشاء - 0.1 MSC</button>
+</div>
+<div id="token-msg" style="font-size:13px;color:var(--muted)"></div>
+</div>
+
+</main>
+<footer class="footer"><div class="container">© 2026 Witness Economy - Max Supply 300M • Min Stake 30 MSC • Fee 0.1 MSC Burn</div></footer>
+<script src="/js/app.js"></script>
+<script src="/js/token-explorer.js"></script>
+</body>
+</html>

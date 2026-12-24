@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="description" content="Witness Economy - اكسب، تداول، واصنع عملتك.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Witness Economy - الرئيسية</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="header"><div class="container header-inner">
+<div class="logo">WITNESS <span>ECONOMY</span></div>
+<nav class="nav"><a href="index.html">الرئيسية</a><a href="p2p-market.html">السوق</a><a href="token-explorer.html">العملات</a><a href="kyc-dashboard.html">التوثيق</a><a href="witness-dashboard.html">الشهود</a><a href="login.html">دخول</a><a href="register.html">سجل</a></nav>
+<div><span id="balance-pill" class="balance-pill">0.00 MSC</span><a href="wallet.html" class="btn" style="margin-right:8px">المحفظة</a></div>
+</div></header>
+
+<main class="container" style="padding:24px 0">
+
+<section class="card" style="margin-bottom:20px">
+<h1 style="font-size:28px">اكسب كل يوم، تداول بأمان، واصنع عملتك</h1>
+<p style="color:var(--muted);margin:8px 0">نظام مغلق بعملة MSC — مكافآت يومية، سوق P2P، ومصنع عملات.</p>
+</section>
+
+<div class="grid grid-3">
+  <div class="card" style="grid-column:span 2">
+    <h2>المكافأة اليومية</h2>
+    <p style="color:var(--muted);margin:8px 0">شاهد إعلان قصير واحصل على مكافأتك اليومية.</p>
+    <div class="progress" style="margin:12px 0"><div id="progress-bar" class="progress-bar" style="width:0%"></div></div>
+    <div id="timer-text">اضغط ابدأ</div>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button id="start-timer-btn" class="btn">ابدأ</button>
+      <button id="claim-btn" class="btn" style="display:none" disabled>انتظر...</button>
+    </div>
+    <div style="margin-top:12px;font-size:12px;color:var(--muted)">مكافأة اليوم: 1 MSC</div>
+  </div>
+  <div class="card">
+    <h3>رصيدك</h3>
+    <div id="user-balance" style="font-size:28px;margin:8px 0">0.00 MSC</div>
+    <div>إجمالي المعروض: 300,000,000 MSC</div>
+    <div>الشهود النشطون: <span id="active-witnesses">—</span></div>
+  </div>
+</div>
+
+<div style="margin-top:20px" class="grid grid-3">
+  <a href="p2p-market.html" class="card"><h3>سوق P2P</h3><p style="color:var(--muted)">بيع واشتري مع حماية الضمان</p></a>
+  <a href="token-explorer.html" class="card"><h3>مصنع العملات</h3><p style="color:var(--muted)">أنشئ عملتك الخاصة</p></a>
+  <a href="witness-dashboard.html" class="card"><h3>كن شاهدا</h3><p style="color:var(--muted)">شارك في توثيق المعاملات</p></a>
+</div>
+
+</main>
+<footer class="footer"><div class="container">© 2026 Witness Economy</div></footer>
+<script src="js/app.js"></script>
+<script src="js/daily-reward.js"></script>
+</body></html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Witness Admin Dashboard</title>
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<div id="admin-app">
+<header class="header"><div class="container header-inner"><div class="logo">WITNESS <span>ADMIN</span></div><nav class="nav"><a href="index.html">الموقع</a><a href="admin.html" class="active">الأدمن</a></nav><button id="admin-logout" class="btn btn-outline">خروج</button></div></header>
+<main class="container" style="padding:24px 0">
+<div id="admin-guard" style="text-align:center;padding:40px">جار التحقق من صلاحيات الأدمن...</div>
+<div id="admin-content" style="display:none">
+<div class="grid grid-3" style="margin-bottom:16px">
+<div class="card"><h3>المستخدمين</h3><div id="stat-users" style="font-size:28px">-</div></div>
+<div class="card"><h3>العروض</h3><div id="stat-offers" style="font-size:28px">-</div></div>
+<div class="card"><h3>الطلبات</h3><div id="stat-orders" style="font-size:28px">-</div></div>
+<div class="card"><h3>إجمالي الحرق</h3><div id="stat-burned" style="font-size:28px">-</div><div id="stat-deflation" style="font-size:12px;color:var(--muted)"></div></div>
+<div class="card"><h3>الشهود النشطين</h3><div id="stat-witnesses" style="font-size:28px">-</div></div>
+<div class="card"><h3>المتداول</h3><div id="stat-circulating" style="font-size:28px">-</div></div>
+</div>
+<div class="card"><h3>النزاعات المفتوحة</h3><div style="display:flex;gap:8px;margin:12px 0"><input id="dispute-search" placeholder="بحث..."><button id="dispute-refresh" class="btn">تحديث</button></div><div id="disputes-list"></div><div id="disputes-empty" style="color:var(--muted);text-align:center;padding:20px">مفيش نزاعات مفتوحة</div></div>
+<div class="card" style="margin-top:16px"><h3>سجل الحرق</h3><div id="burns-list"></div></div>
+<div class="card" style="margin-top:16px"><h3>سجل التدقيق (آخر 50)</h3><div id="audit-list"></div></div>
+<div class="card" style="margin-top:16px"><h3>نسخ احتياطي</h3><button id="backup-btn" class="btn">تحميل نسخة</button><div id="backup-msg" style="font-size:13px;color:var(--muted)"></div></div>
+</div>
+</main>
+</div>
+<script src="/js/app.js"></script><script src="/js/admin-dashboard.js"></script>
+</body>
+</html>

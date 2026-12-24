@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المحفظة - Witness Economy</title>
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<header class="header"><div class="container header-inner">
+<div class="logo">WITNESS <span>ECONOMY</span> v9.9.1</div>
+<nav class="nav">
+<a href="index.html">الرئيسية</a>
+<a href="p2p-market.html">السوق</a>
+<a href="token-explorer.html">العملات</a>
+<a href="kyc-dashboard.html">KYC</a>
+<a href="witness-dashboard.html">الشهود</a>
+<a href="wallet.html">المحفظة</a>
+<a href="admin.html">الأدمن</a>
+</nav>
+<div><span id="balance-pill" class="balance-pill">0.00 MSC</span></div>
+</div></header>
+<main class="container" style="padding:24px 0">
+<h1>محفظتي</h1>
+
+<div class="grid grid-3">
+<div class="card"><h3>رصيد MSC</h3><div id="wallet-balance" style="font-size:28px">0.00 MSC</div><p style="font-size:13px;color:var(--muted)">متاح: <span id="wallet-available">0</span> • محجوز: <span id="wallet-reserved">0</span></p></div>
+<div class="card"><h3>Staking</h3><div id="wallet-staking">Staked: 0 MSC</div><button id="wallet-stake-btn" class="btn" style="margin-top:8px">Stake 30 MSC</button></div>
+<div class="card"><h3>توكناتي</h3><div id="wallet-tokens">مفيش توكنات</div></div>
+</div>
+<div class="card" style="margin-top:16px"><h3>سجل الحرق</h3><div id="wallet-burns">جار التحميل...</div></div>
+
+</main>
+<footer class="footer"><div class="container">© 2026 Witness Economy - Max Supply 300M • Min Stake 30 MSC • Fee 0.1 MSC Burn</div></footer>
+<script src="/js/app.js"></script>
+<script src="/js/wallet.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>توثيق KYC - Witness Economy</title>
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<header class="header"><div class="container header-inner">
+<div class="logo">WITNESS <span>ECONOMY</span> v9.9.1</div>
+<nav class="nav">
+<a href="index.html">الرئيسية</a>
+<a href="p2p-market.html">السوق</a>
+<a href="token-explorer.html">العملات</a>
+<a href="kyc-dashboard.html">KYC</a>
+<a href="witness-dashboard.html">الشهود</a>
+<a href="wallet.html">المحفظة</a>
+<a href="admin.html">الأدمن</a>
+</nav>
+<div><span id="balance-pill" class="balance-pill">0.00 MSC</span></div>
+</div></header>
+<main class="container" style="padding:24px 0">
+<h1>توثيق الهوية KYC</h1>
+
+<div class="grid grid-3">
+<div class="card"><h3>Level 1 - تليفون</h3><p style="color:var(--muted);font-size:13px">يفتح P2P لحد 15,000 جنيه + 5 MSC مكافأة</p>
+<input id="kyc-phone" placeholder="01xxxxxxxxx" style="margin-top:12px"><button id="kyc-l1-btn" class="btn" style="margin-top:8px;width:100%">توثيق Level 1</button><div id="kyc-l1-msg" style="font-size:13px;color:var(--muted)"></div></div>
+<div class="card"><h3>Level 2 - بطاقة</h3><p style="color:var(--muted);font-size:13px">وش + ضهر البطاقة فقط - الفيديو اختياري للـ Witness</p>
+<input type="file" id="kyc-front" accept="image/*,.pdf"><label style="font-size:12px;color:var(--muted)">وش البطاقة</label>
+<input type="file" id="kyc-back" accept="image/*,.pdf"><label style="font-size:12px;color:var(--muted)">ضهر البطاقة</label>
+<button id="kyc-l2-btn" class="btn" style="margin-top:8px;width:100%">رفع المستندات</button><div id="kyc-l2-msg" style="font-size:13px;color:var(--muted)"></div></div>
+<div class="card"><h3>حالتك</h3><div id="kyc-status" style="font-size:18px;margin:12px 0">KYC Level 0</div><p style="font-size:13px;color:var(--muted)">Level 1: P2P • Level 2: حدود أعلى + Witness</p></div>
+</div>
+
+</main>
+<footer class="footer"><div class="container">© 2026 Witness Economy - Max Supply 300M • Min Stake 30 MSC • Fee 0.1 MSC Burn</div></footer>
+<script src="/js/app.js"></script>
+<script src="/js/kyc.js"></script>
+</body>
+</html>

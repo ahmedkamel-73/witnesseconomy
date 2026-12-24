@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة الشهود - Witness Economy</title>
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<header class="header"><div class="container header-inner">
+<div class="logo">WITNESS <span>ECONOMY</span> v9.9.1</div>
+<nav class="nav">
+<a href="index.html">الرئيسية</a>
+<a href="p2p-market.html">السوق</a>
+<a href="token-explorer.html">العملات</a>
+<a href="kyc-dashboard.html">KYC</a>
+<a href="witness-dashboard.html">الشهود</a>
+<a href="wallet.html">المحفظة</a>
+<a href="admin.html">الأدمن</a>
+</nav>
+<div><span id="balance-pill" class="balance-pill">0.00 MSC</span></div>
+</div></header>
+<main class="container" style="padding:24px 0">
+<h1>Witness - حكم النزاعات</h1>
+
+<div class="grid grid-3">
+<div class="card"><h3>كن شاهداً</h3><p style="color:var(--muted);font-size:13px">Stake 30 MSC لمدة 30 يوم - صوت على النزاعات واكسب</p><button id="witness-join" class="btn" style="margin-top:12px;width:100%">انضم كشاهد</button></div>
+<div class="card"><h3>النزاعات المفتوحة</h3><div id="witness-disputes"></div><div id="witness-empty" style="color:var(--muted);font-size:13px">مفيش نزاعات مفتوحة حالياً</div></div>
+<div class="card"><h3>إحصائياتك</h3><div id="witness-stats">أصوات: 0 • دقة: - • مكافآت: 0 MSC</div></div>
+</div>
+
+</main>
+<footer class="footer"><div class="container">© 2026 Witness Economy - Max Supply 300M • Min Stake 30 MSC • Fee 0.1 MSC Burn</div></footer>
+<script src="/js/app.js"></script>
+<script src="/js/witness.js"></script>
+</body>
+</html>
