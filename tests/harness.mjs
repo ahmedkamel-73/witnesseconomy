@@ -307,6 +307,11 @@ await block('tokens', async () => {
   rec('tokens', 'creator receives the whole supply', 'd1 token_balances', '-', !!own && own.balance === 1000, `creator balance=${own?.balance}`);
   const big = await call('POST', '/api/tokens/create', { token: users[2].token, body: { name: 'Huge', symbol: 'HUGE', total_supply: 1e12 } });
   rec('tokens', 'absurd supply rejected', 'POST /api/tokens/create', big.status, big.status === 400, big.json?.error);
+  // A failed token write must not keep the fee: same symbol, so the INSERT fails.
+  const before = (await db.prepare('SELECT balance FROM users WHERE id=?').bind(users[2].id).first()).balance;
+  const dup = await call('POST', '/api/tokens/create', { token: users[2].token, body: { name: 'Dup', symbol: 'TST', total_supply: 10 } });
+  const after = (await db.prepare('SELECT balance FROM users WHERE id=?').bind(users[2].id).first()).balance;
+  rec('tokens', 'failed write returns the fee', 'POST /api/tokens/create', dup.status, dup.status >= 400 && Math.abs(Number(before) - Number(after)) < 1e-9, `before=${before} after=${after} status=${dup.status}`);
   const tr = await call('POST', '/api/tokens/transfer', { token: users[2].token, body: { tokenId: t.json?.tokenId, to: 'user3', amount: 100 } });
   const to = await db.prepare('SELECT balance FROM token_balances WHERE user_id=? AND token_id=?').bind(users[3].id, t.json?.tokenId).first();
   rec('tokens', 'transfer to another user', 'POST /api/tokens/transfer', tr.status, tr.status === 200 && to?.balance === 100, `recipient=${to?.balance}`);
