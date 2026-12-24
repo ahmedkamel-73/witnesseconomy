@@ -26,8 +26,20 @@
       const target = document.getElementById('wallet-burns');
       if (target) {
         const rows = (led.data.entries || []).slice(0, 15);
+        // the ledger returns a machine kind; show the reader's word for it and
+        // fall back to the raw kind for anything new the server adds
+        const label = (kind) => {
+          const k = `tx.${kind}`;
+          const t = I18N.t(k);
+          return t === k ? kind : t;
+        };
+        const when = (iso) => {
+          if (!iso) return '';
+          const d = new Date(iso);
+          return isNaN(d) ? '' : d.toLocaleDateString(I18N.lang || undefined, { day: '2-digit', month: '2-digit' });
+        };
         target.innerHTML = rows.length
-          ? rows.map((e) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px"><span>${WE.esc(e.kind)}</span><span style="color:${e.delta < 0 ? '#f87171' : 'var(--gold)'}">${e.delta > 0 ? '+' : ''}${WE.money(e.delta)}</span></div>`).join('')
+          ? rows.map((e) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px"><span>${WE.esc(label(e.kind))}</span><span style="display:flex;gap:10px;flex:0 0 auto"><span style="color:var(--muted)">${WE.esc(when(e.created_at))}</span><span style="color:${e.delta < 0 ? '#f87171' : 'var(--gold)'}">${e.delta > 0 ? '+' : ''}${WE.money(e.delta)}</span></span></div>`).join('')
           : I18N.t('wallet.noEntries');
       }
     }

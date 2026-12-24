@@ -1,44 +1,100 @@
-// Daily reward: 1 MSC per Cairo day. Timer is checked server side.
+// Daily reward: one claim per Cairo day (UTC+2). The server owns the rule;
+// this file only shows the wait, the ring and the claim button.
 (() => {
   const btn = document.getElementById('claim-btn');
-  const startBtn = document.getElementById('start-timer-btn');
-  const bar = document.getElementById('progress-bar');
   const txt = document.getElementById('timer-text');
-  if (!btn && !startBtn) return;
+  const ring = document.getElementById('reward-ring-fg');
+  const cd = document.getElementById('reward-countdown');
+  const stateEl = document.getElementById('reward-state');
+  if (!btn) return;
 
+  const CLAIM_KEY = 'we_reward_claim';
+  const DAY_MS = 24 * 3600 * 1000;
+  const CIRC = 2 * Math.PI * 60;
+  const WAIT_S = 15;
   let tick = null;
+  let busy = false;
 
-  function setProgress(pct) { if (bar) bar.style.width = `${Math.min(100, pct)}%`; }
+  // Cairo is UTC+2 all year, the same rule the server uses for the day key
+  const cairo = () => new Date(Date.now() + 2 * 3600 * 1000);
+  const dayKey = () => {
+    const c = cairo();
+    return `${c.getUTCFullYear()}-${String(c.getUTCMonth() + 1).padStart(2, '0')}-${String(c.getUTCDate()).padStart(2, '0')}`;
+  };
+  const nextReset = () => {
+    const c = cairo();
+    const midnightUtc = Date.UTC(c.getUTCFullYear(), c.getUTCMonth(), c.getUTCDate() + 1, 0, 0, 0);
+    return midnightUtc - 2 * 3600 * 1000;
+  };
+  const claimedToday = () => {
+    try { return localStorage.getItem(CLAIM_KEY) === dayKey(); } catch { return false; }
+  };
+  const markClaimed = () => {
+    try { localStorage.setItem(CLAIM_KEY, dayKey()); } catch {}
+  };
 
-  async function begin() {
-    if (!WE.getToken()) return (location.href = '/login');
-    const r = await WE.api('/api/economy/daily-reward/start', { method: 'POST', body: {} });
-    if (!r.ok) return (txt.textContent = r.data.error || I18N.t('js.reward.startFailed'));
-    const startedAt = Date.now();
-    if (startBtn) startBtn.style.display = 'none';
-    if (btn) { btn.style.display = 'block'; btn.disabled = true; btn.textContent = I18N.t('js.reward.wait15'); }
+  function paint() {
+    const left = Math.max(0, nextReset() - Date.now());
+    const h = Math.floor(left / 3600000);
+    const m = Math.floor((left % 3600000) / 60000);
+    const s = Math.floor((left % 60000) / 1000);
+    const hhmmss = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    if (cd) cd.textContent = hhmmss;
+    if (ring) {
+      ring.style.strokeDasharray = String(CIRC);
+      ring.style.strokeDashoffset = String(CIRC * (1 - left / DAY_MS));
+    }
+    if (claimedToday()) {
+      btn.disabled = true;
+      btn.classList.remove('is-ready');
+      btn.textContent = hhmmss;
+      if (stateEl) stateEl.textContent = I18N.t('reward.claimedToday');
+    } else {
+      btn.disabled = busy;
+      btn.classList.toggle('is-ready', !busy);
+      btn.textContent = busy ? I18N.t('reward.waiting', { n: WAIT_S }) : I18N.t('reward.claim');
+      if (stateEl) stateEl.textContent = I18N.t('reward.ready');
+    }
+  }
+
+  function startTicking() {
     clearInterval(tick);
-    tick = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
-      setProgress((elapsed / 15) * 100);
-      if (txt) txt.textContent = elapsed < 15 ? I18N.t('js.reward.seconds', { n: 15 - elapsed }) : I18N.t('js.reward.ready');
-      if (elapsed >= 15) {
-        clearInterval(tick);
-        if (btn) { btn.disabled = false; btn.textContent = I18N.t('js.reward.claim'); }
-      }
-    }, 250);
+    paint();
+    tick = setInterval(paint, 1000);
   }
 
   async function claim() {
+    if (busy || claimedToday()) return;
     if (!WE.getToken()) return (location.href = '/login');
+    busy = true;
+    paint();
+    await WE.api('/api/economy/daily-reward/start', { method: 'POST', body: {} });
+    let left = WAIT_S;
+    await new Promise((resolve) => {
+      const t = setInterval(() => {
+        left -= 1;
+        if (left <= 0) { clearInterval(t); resolve(); return; }
+        btn.textContent = I18N.t('reward.waiting', { n: left });
+        if (txt) txt.textContent = I18N.t('reward.waiting', { n: left });
+      }, 1000);
+    });
     const adProof = `ad_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const r = await WE.api('/api/economy/daily-reward', { method: 'POST', body: { adProof } });
-    if (!r.ok) return (txt.textContent = r.data.error || I18N.t('js.reward.claimFailed'));
-    if (txt) txt.textContent = I18N.t('js.reward.claimed', { balance: WE.money(r.data.balance) });
-    if (btn) { btn.disabled = true; btn.textContent = I18N.t('js.reward.done'); }
-    WE.paintBalance();
+    busy = false;
+    if (r.ok) {
+      markClaimed();
+      if (txt) txt.textContent = I18N.t('js.reward.claimed', { balance: WE.money(r.data.balance) });
+      paint();
+      WE.paintBalance();
+      return;
+    }
+    const err = (r.data && r.data.error) || '';
+    if (/already claimed/i.test(err)) markClaimed();
+    if (txt) txt.textContent = err || I18N.t('js.reward.claimFailed');
+    paint();
   }
 
-  startBtn?.addEventListener('click', begin);
-  btn?.addEventListener('click', claim);
+  btn.addEventListener('click', claim);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
+  startTicking();
 })();
