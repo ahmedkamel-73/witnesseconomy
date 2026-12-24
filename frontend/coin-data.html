@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="coin.title"></title>
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/admin.css">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Witness">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+<header class="header"><div class="container header-inner">
+<div class="logo">WITNESS <span>ECONOMY</span></div>
+<nav class="nav">
+<a href="index.html" data-i18n="nav.home"></a>
+<a href="p2p-market.html" data-i18n="nav.market"></a>
+<a href="token-explorer.html" data-i18n="nav.tokens"></a>
+<a href="coin-data.html" class="active" data-i18n="nav.coin"></a>
+<a href="kyc-dashboard.html">KYC</a>
+<a href="witness-dashboard.html" data-i18n="nav.witness"></a>
+<a href="wallet.html" data-i18n="nav.wallet"></a>
+<a href="login.html" data-i18n="nav.login"></a>
+<a href="register.html" data-i18n="nav.register"></a>
+</nav>
+<div><span id="balance-pill" class="balance-pill">0.00 MSC</span></div>
+</div></header>
+<main class="container" style="padding:24px 0">
+<h1 data-i18n="coin.heading"></h1>
+<p class="coin-sub"><span data-i18n="coin.sub"></span> <span id="coin-meta" class="coin-meta"></span></p>
+
+<div class="kpi-grid">
+<div class="card kpi"><span class="kpi-label" data-i18n="coin.minted"></span><b class="kpi-value" id="v-minted"></b></div>
+<div class="card kpi"><span class="kpi-label" data-i18n="coin.circulating"></span><b class="kpi-value" id="v-circ"></b></div>
+<div class="card kpi"><span class="kpi-label" data-i18n="coin.burned"></span><b class="kpi-value" id="v-burned"></b></div>
+<div class="card kpi"><span class="kpi-label" data-i18n="coin.escrow"></span><b class="kpi-value" id="v-escrow"></b></div>
+<div class="card kpi"><span class="kpi-label" data-i18n="coin.witnessHold"></span><b class="kpi-value" id="v-whold"></b></div>
+<div class="card kpi"><span class="kpi-label" data-i18n="coin.staked"></span><b class="kpi-value" id="v-staked"></b></div>
+<div class="card kpi"><span class="kpi-label" data-i18n="coin.cap"></span><b class="kpi-value" id="v-cap"></b></div>
+<div class="card kpi"><span class="kpi-label" data-i18n="coin.remaining"></span><b class="kpi-value" id="v-remaining"></b></div>
+</div>
+
+<div class="card" style="margin-top:16px">
+<h3 data-i18n="coin.pools"></h3>
+<div class="coin-rows">
+<div class="coin-row"><span data-i18n="coin.rewardsPool"></span><b id="p-rewards"></b></div>
+<div class="coin-row"><span data-i18n="coin.witnessesPool"></span><b id="p-witnesses"></b></div>
+<div class="coin-row"><span data-i18n="coin.reservePool"></span><b id="p-reserve"></b></div>
+<div class="coin-row"><span data-i18n="coin.devPool"></span><b id="p-dev"></b></div>
+<div class="coin-row"><span data-i18n="coin.treasury"></span><b id="p-treasury"></b></div>
+<div class="coin-row"><span data-i18n="coin.accounts"></span><b id="p-accounts"></b></div>
+<div class="coin-row"><span data-i18n="coin.transfers"></span><b id="p-transfers"></b></div>
+</div>
+</div>
+
+<div class="card chart-card" style="margin-top:16px">
+<h3 data-i18n="coin.chartSupply"></h3>
+<div class="chart-box"><canvas id="chart-supply"></canvas></div>
+</div>
+
+<div class="card" style="margin-top:16px">
+<h3 data-i18n="coin.movements"></h3>
+<p class="coin-empty" id="coin-movements"></p>
+</div>
+<p class="coin-note" id="coin-status"></p>
+</main>
+<footer class="footer"><div class="container"><span data-i18n="footer.lineLong"></span></div></footer>
+<script src="/js/app.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/chart.umd.min.js"></script>
+<script src="/js/coin-data.js"></script>
+<script src="/js/ui.js" defer></script>
+<script src="/js/pwa.js" defer></script>
+</body>
+</html>
