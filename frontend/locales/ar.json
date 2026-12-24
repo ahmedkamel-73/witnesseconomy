@@ -46,7 +46,7 @@
   "admin.usersTable.witness": "شاهد",
   "admin_adjust": "تعديل بواسطة الإدارة",
   "admin_offer_cancel": "إلغاء عرض بواسطة الإدارة",
-  "adminlogin.email": "بريد الإدارة",
+  "adminlogin.email": "اسم المستخدم أو البريد",
   "adminlogin.heading": "دخول الإدارة",
   "adminlogin.hint": "يجب أن تكون مديرًا أعلى مع مصادقة ثنائية",
   "adminlogin.submit": "دخول الإدارة",

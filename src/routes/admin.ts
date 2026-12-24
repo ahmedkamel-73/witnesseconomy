@@ -80,7 +80,7 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
     await env.DB.prepare('INSERT OR REPLACE INTO admin_totp_secrets (user_id, secret, verified, backup_codes) VALUES (?,?,0,?)')
       .bind(session.id, secret, codes.join(',')).run();
     await auditAdmin(env, session, ip, 'admin_2fa_setup_started', { user: session.username }, 'warning');
-    return json({ success: true, secret, otpauth_url: getOTPAuthURL(secret, session.email), backup_codes: codes, message: 'Scan in an authenticator app, then verify a code' });
+    return json({ success: true, secret, otpauth_url: getOTPAuthURL(secret, session.email), backup_codes: codes, message: 'امسح الكود بتطبيق المصادقة، وبعدها أدخل الرمز للتأكيد.' });
   }
 
   if (path.endsWith('/2fa/verify') && request.method === 'POST') {
