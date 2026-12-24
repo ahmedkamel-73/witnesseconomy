@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="kyc.title"></title>
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/admin.css">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Witness">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+<header class="header"><div class="container header-inner">
+<div class="logo">WITNESS <span>ECONOMY</span> v9.9.1</div>
+<nav class="nav">
+<a href="index.html" data-i18n="nav.home"></a>
+<a href="p2p-market.html" data-i18n="nav.market"></a>
+<a href="token-explorer.html" data-i18n="nav.tokens"></a>
+<a href="kyc-dashboard.html">KYC</a>
+<a href="witness-dashboard.html" data-i18n="nav.witness"></a>
+<a href="wallet.html" data-i18n="nav.wallet"></a>
+<a href="admin.html" data-i18n="nav.admin"></a>
+</nav>
+<div><span id="balance-pill" class="balance-pill">0.00 MSC</span></div>
+</div></header>
+<main class="container" style="padding:24px 0">
+<h1><span data-i18n="kyc.heading"></span></h1>
+
+<div class="grid grid-3">
+<div class="card"><h3 data-i18n="kyc.l1.title"></h3><p style="color:var(--muted);font-size:14px" data-i18n="kyc.l1.desc"></p>
+<input id="kyc-phone" placeholder="01xxxxxxxxx" style="margin-top:12px"><button id="kyc-l1-btn" class="btn" style="margin-top:8px;width:100%" data-i18n="kyc.l1.btn"></button><div id="kyc-l1-msg" style="font-size:14px;color:var(--muted)"></div></div>
+<div class="card"><h3 data-i18n="kyc.l2.title"></h3><p style="color:var(--muted);font-size:14px" data-i18n="kyc.l2.desc"></p>
+<input type="file" id="kyc-front" accept="image/*,.pdf"><label style="font-size:14px;color:var(--muted)" data-i18n="kyc.front"></label>
+<input type="file" id="kyc-back" accept="image/*,.pdf"><label style="font-size:14px;color:var(--muted)" data-i18n="kyc.back"></label>
+<button id="kyc-l2-btn" class="btn" style="margin-top:8px;width:100%" data-i18n="kyc.upload"></button><div id="kyc-l2-msg" style="font-size:14px;color:var(--muted)"></div></div>
+<div class="card"><h3 data-i18n="kyc.status"></h3><div id="kyc-status" style="font-size:18px;margin:12px 0">KYC Level 0</div><p style="font-size:14px;color:var(--muted)" data-i18n="kyc.statusDesc"></p></div>
+</div>
+
+</main>
+<footer class="footer"><div class="container"><span data-i18n="footer.lineLong"></span></div></footer>
+<script src="/js/app.js"></script>
+<script src="/js/kyc.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/ui.js" defer></script>
+<script src="/js/pwa.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="tokens.title"></title>
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/admin.css">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Witness">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+<header class="header"><div class="container header-inner">
+<div class="logo">WITNESS <span>ECONOMY</span> v9.9.1</div>
+<nav class="nav">
+<a href="index.html" data-i18n="nav.home"></a>
+<a href="p2p-market.html" data-i18n="nav.market"></a>
+<a href="token-explorer.html" data-i18n="nav.tokens"></a>
+<a href="kyc-dashboard.html">KYC</a>
+<a href="witness-dashboard.html" data-i18n="nav.witness"></a>
+<a href="wallet.html" data-i18n="nav.wallet"></a>
+<a href="admin.html" data-i18n="nav.admin"></a>
+</nav>
+<div><span id="balance-pill" class="balance-pill">0.00 MSC</span></div>
+</div></header>
+<main class="container" style="padding:24px 0">
+<h1>Token Factory</h1>
+
+<div class="card">
+<div style="display:flex;gap:12px;flex-wrap:wrap">
+<input id="token-search" data-i18n-placeholder="tokens.search">
+<button id="token-refresh" class="btn" data-i18n="common.refresh"></button>
+</div>
+<div id="token-empty" style="display:none;text-align:center;padding:40px;color:var(--muted)" data-i18n="tokens.empty"></div>
+<div id="token-list" class="grid grid-3" style="margin-top:16px"></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h3 data-i18n="tokens.createHeading"></h3>
+<p style="font-size:14px;color:var(--muted)"><span data-i18n="tokens.requirements"></span></p>
+<div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:12px">
+<input id="token-name" data-i18n-placeholder="tokens.name">
+<input id="token-symbol" data-i18n-placeholder="tokens.symbol">
+<input id="token-supply" type="number" data-i18n-placeholder="tokens.supply">
+<input id="token-desc" data-i18n-placeholder="tokens.desc">
+<button id="token-create" class="btn" data-i18n="tokens.create"></button>
+</div>
+<div id="token-msg" style="font-size:14px;color:var(--muted)"></div>
+</div>
+
+</main>
+<footer class="footer"><div class="container"><span data-i18n="footer.lineLong"></span></div></footer>
+<script src="/js/app.js"></script>
+<script src="/js/token-explorer.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/ui.js" defer></script>
+<script src="/js/pwa.js" defer></script>
+</body>
+</html>

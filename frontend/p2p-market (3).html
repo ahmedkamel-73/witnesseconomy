@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="market.title"></title>
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/admin.css">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Witness">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+<header class="header"><div class="container header-inner">
+<div class="logo">WITNESS <span>ECONOMY</span> v9.9.1</div>
+<nav class="nav">
+<a href="index.html" data-i18n="nav.home"></a>
+<a href="p2p-market.html" data-i18n="nav.market"></a>
+<a href="token-explorer.html" data-i18n="nav.tokens"></a>
+<a href="kyc-dashboard.html">KYC</a>
+<a href="witness-dashboard.html" data-i18n="nav.witness"></a>
+<a href="wallet.html" data-i18n="nav.wallet"></a>
+<a href="admin.html" data-i18n="nav.admin"></a>
+</nav>
+<div><span id="balance-pill" class="balance-pill">0.00 MSC</span></div>
+</div></header>
+<main class="container" style="padding:24px 0">
+<h1 data-i18n="market.heading"></h1>
+
+<div class="card">
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+<select id="p2p-side"><option value="" data-i18n="common.all"></option><option value="buy" data-i18n="common.buy"></option><option value="sell" data-i18n="common.sell"></option></select>
+<select id="p2p-method"><option value="" data-i18n="market.allMethods"></option><option value="Vodafone Cash">Vodafone Cash</option><option value="InstaPay">InstaPay</option><option value="Bank Transfer" data-i18n="market.bank"></option><option value="USDT">USDT</option></select>
+<input id="p2p-search" data-i18n-placeholder="market.searchPrice">
+<button id="p2p-refresh" class="btn" data-i18n="common.refresh"></button>
+</div>
+<div id="p2p-empty" style="display:none;text-align:center;padding:40px;color:var(--muted)" data-i18n="market.empty"></div>
+<div id="p2p-list" class="grid grid-3" style="margin-top:16px"></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h3 data-i18n="market.newOffer"></h3>
+<div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:12px">
+<select id="offer-side"><option value="sell" data-i18n="market.sellMsc"></option><option value="buy" data-i18n="market.buyMsc"></option></select>
+<input id="offer-amount" type="number" data-i18n-placeholder="market.amount">
+<input id="offer-price" type="number" data-i18n-placeholder="market.price">
+<select id="offer-method"><option>Vodafone Cash</option><option>InstaPay</option><option>Bank Transfer</option><option>USDT</option></select>
+<button id="offer-create" class="btn" data-i18n="market.create"></button>
+</div>
+<div id="offer-msg" style="font-size:14px;color:var(--muted)"></div>
+</div>
+
+</main>
+<footer class="footer"><div class="container"><span data-i18n="footer.lineLong"></span></div></footer>
+<script src="/js/app.js"></script>
+<script src="/js/p2p-market.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/ui.js" defer></script>
+<script src="/js/pwa.js" defer></script>
+</body>
+</html>
