@@ -44,6 +44,7 @@ export async function handlePublicEconomy(request: Request, env: any): Promise<R
               COALESCE((SELECT SUM(e.delta) FROM ledger_entries e WHERE e.tx_id = t.tx_id AND e.delta > 0), 0) AS amount,
               t.created_at AS at
          FROM transactions t
+        WHERE t.kind <> 'genesis'
         ORDER BY t.id DESC
         LIMIT 20`
     ).all()) as any;

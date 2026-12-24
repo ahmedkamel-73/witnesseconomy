@@ -101,66 +101,6 @@ export async function handleAdmin(request: Request, env: any): Promise<Response>
 
   const schema = await ensureAdminSchema(env);
 
-  // ---------- test data reset (temporary, removed once the launch data is clean) ----------
-  if (path.endsWith('/test-reset') && request.method === 'POST') {
-    const body = await request.json().catch(() => ({})) as any;
-    if (String(body?.confirm || '') !== 'DELETE-TEST-DATA') return json({ error: 'confirmation phrase required' }, 400);
-    const keepUser = Number(body?.keepUserId || 2);
-    const gtx = (await env.DB.prepare("SELECT tx_id, created_at FROM transactions WHERE kind='genesis' ORDER BY id ASC LIMIT 1").first()) as any;
-    if (!gtx) return json({ error: 'No genesis transaction found - refusing to reset' }, 409);
-    const gentries = ((await env.DB.prepare('SELECT account, user_id, delta FROM ledger_entries WHERE tx_id=?').bind(gtx.tx_id).all()) as any).results || [];
-    const systemGenesis: Record<string, number> = {};
-    const userGenesis: Record<number, number> = {};
-    for (const e of gentries) {
-      const d = Number(e.delta || 0);
-      if (e.user_id) userGenesis[Number(e.user_id)] = round6((userGenesis[Number(e.user_id)] || 0) + d);
-      else systemGenesis[String(e.account)] = round6((systemGenesis[String(e.account)] || 0) + d);
-    }
-    const tables = ['attestations','witness_daily','witness_holds','witness_penalties','witnesses','kyc_attestations','kyc_level1','kyc_level2','kyc_files','device_accounts','auto_actions','daily_claims','p2p_offers','p2p_orders','disputes','dispute_votes','notifications','sessions','login_attempts','rate_limits','push_subscriptions','push_keys','email_verifications','password_resets','transfers','audit_logs','errors','tokens','token_holders','admin_totp_secrets'];
-    const cleared: Record<string, number> = {};
-    for (const t of tables) {
-      try { const r = await env.DB.prepare(`DELETE FROM ${t}`).run(); cleared[t] = Number((r as any).meta?.changes || 0); } catch {}
-    }
-    try { await env.DB.prepare('DELETE FROM ledger_entries').run(); } catch {}
-    try { await env.DB.prepare('DELETE FROM transactions').run(); } catch {}
-    const del = await env.DB.prepare('DELETE FROM users WHERE id<>?').bind(keepUser).run();
-    cleared.users = Number((del as any).meta?.changes || 0);
-    const keptBefore = (await env.DB.prepare('SELECT balance FROM users WHERE id=?').bind(keepUser).first()) as any;
-    const keptBalance = round6(num(keptBefore?.balance));
-    await env.DB.prepare('UPDATE users SET balance=0').run();
-    for (const [uid, amt] of Object.entries(userGenesis)) {
-      await env.DB.prepare('UPDATE users SET balance=? WHERE id=?').bind(amt, Number(uid)).run();
-    }
-    if (keptBalance > 0) await env.DB.prepare('UPDATE users SET balance=? WHERE id=?').bind(keptBalance, keepUser).run();
-    for (const [acc, amt] of Object.entries(systemGenesis)) {
-      await env.DB.prepare('UPDATE system_accounts SET balance=? WHERE code=?').bind(amt, acc).run();
-    }
-    const txId = crypto.randomUUID();
-    await env.DB.prepare('INSERT INTO transactions (tx_id, kind, actor_id, note) VALUES (?,?,?,?)')
-      .bind(txId, 'genesis', null, `genesis mint: fixed supply ${SUPPLY_CAP} MSC, restored after the test-data reset`).run();
-    for (const e of gentries) {
-      await env.DB.prepare('INSERT INTO ledger_entries (tx_id, user_id, account, delta) VALUES (?,?,?,?)')
-        .bind(txId, e.user_id || null, String(e.account), Number(e.delta || 0)).run();
-    }
-    if (keptBalance > 0) {
-      await env.DB.prepare('INSERT INTO ledger_entries (tx_id, user_id, account, delta) VALUES (?,?,?,?)').bind(txId, null, 'mint', -keptBalance).run();
-      await env.DB.prepare('INSERT INTO ledger_entries (tx_id, user_id, account, delta) VALUES (?,?,?,?)').bind(txId, keepUser, 'user', keptBalance).run();
-    }
-    const audit = await auditLedger(env, 5);
-    await auditAdmin(env, session, ip, 'ADMIN_TEST_DATA_RESET', { cleared, kept_user: keepUser, txId, balanced: audit.balanced }, 'critical');
-    return json({ success: true, cleared, genesis_tx: txId, genesis_entries: gentries.length, balanced: audit.balanced });
-  }
-
-  if (path.endsWith('/export') && request.method === 'GET') {
-    const tables = ['users','system_accounts','transactions','ledger_entries','transfers','attestations','witnesses','witness_holds','witness_penalties','witness_daily','kyc_level1','kyc_level2','kyc_attestations','p2p_offers','p2p_orders','disputes','dispute_votes','daily_claims','notifications','audit_logs','errors','tokens','email_verifications','password_resets','sessions'];
-    const out: Record<string, any[]> = {};
-    for (const t of tables) {
-      try { out[t] = (((await env.DB.prepare(`SELECT * FROM ${t}`).all()) as any).results) || []; } catch { out[t] = []; }
-    }
-    await auditAdmin(env, session, ip, 'ADMIN_DB_EXPORT', { tables: Object.keys(out) }, 'critical');
-    return json({ exported_at: new Date().toISOString(), tables: out });
-  }
-
   // ---------- overview ----------
   if (path.endsWith('/stats')) {
     const [users, activeUsers, offers, orders, openDisputes, witnesses, ledger, pendingKyc] = await env.DB.batch([
