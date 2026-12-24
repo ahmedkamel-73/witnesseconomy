@@ -47,3 +47,4 @@ input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--bor
 @media (min-width: 861px) {
   .kpi-grid { grid-template-columns: repeat(4, 1fr); }
 }
+.coin-time{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
