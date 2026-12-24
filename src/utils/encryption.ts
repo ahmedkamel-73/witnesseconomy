@@ -1,0 +1,5 @@
+export async function getEncryptionKey(env:any):Promise<CryptoKey>{const raw=env.ENCRYPTION_KEY;if(!raw)throw new Error('ENCRYPTION_KEY required');if(raw.length<32)throw new Error('ENCRYPTION_KEY min 32');const enc=new TextEncoder();const kd=enc.encode(raw.slice(0,32).padEnd(32,'0'));return await crypto.subtle.importKey('raw',kd,{name:'AES-GCM'},false,['encrypt','decrypt']);}
+export async function encryptFile(d:ArrayBuffer,env:any){const k=await getEncryptionKey(env);const iv=new Uint8Array(12);crypto.getRandomValues(iv);const e=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,d);return{iv,encrypted:e};}
+export async function decryptFile(e:ArrayBuffer,iv:Uint8Array,env:any){const k=await getEncryptionKey(env);return await crypto.subtle.decrypt({name:'AES-GCM',iv},k,e);}
+export function ivToBase64(iv:Uint8Array){return btoa(String.fromCharCode(...iv));}
+export function base64ToIv(b64:string){const s=atob(b64);const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;}
