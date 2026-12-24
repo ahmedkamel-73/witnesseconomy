@@ -97,3 +97,7 @@
 /* [hidden] must win over the flex rules above */
 .mkt-photo-prev[hidden]{display:none}
 .mkt-gate[hidden]{display:none}
+/* The «أضف منتج» button floats above the page, so the footer keeps clear of it
+   at every width instead of letting the copyright slide under the button. */
+footer.footer{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+@media(min-width:760px){footer.footer{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
